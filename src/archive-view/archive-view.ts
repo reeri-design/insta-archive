@@ -16,6 +16,7 @@ import type {
   SourceKind,
   UserId,
 } from "../domain/archive-item.ts";
+import { linksToOriginals } from "../config/data-source.ts";
 import { reviewStatusOf } from "../domain/archive-item.ts";
 import { isInMainArchive, MAIN_ARCHIVE_SOURCES } from "../domain/archive-scope.ts";
 import type { MediaRetrievalRequest } from "../domain/media-retrieval.ts";
@@ -107,8 +108,8 @@ export type ArchiveCard = {
   matchedFields?: SearchField[];
   mediaState: MediaState;
   viewable: ViewableMedia[];
-  /** The original post on its source (e.g. its Instagram URL). */
-  sourceUrl: string;
+  /** The original post on its source (e.g. its Instagram URL). Absent in the demo archive (see linksToOriginals). */
+  sourceUrl?: string;
 };
 
 export const DEFAULT_PAGE_SIZE = 60;
@@ -214,7 +215,7 @@ function toCard(aggregate: ArchiveItemAggregate, request: MediaRetrievalRequest 
     reviewStatus: reviewStatusOf(aggregate),
     mediaState: mediaStateOf(preview, request),
     viewable: viewableOf(aggregate),
-    sourceUrl: item.canonicalUrl,
+    ...(linksToOriginals() && { sourceUrl: item.canonicalUrl }),
     ...(fields && {
       organization: { ...(fields.type && { type: fields.type }), ...(fields.category && { category: fields.category }) },
     }),

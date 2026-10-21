@@ -1,11 +1,13 @@
 /**
- * Seeds the demo archive with a tiny placeholder dataset (see src/demo/seed-demo.ts).
- * Only ever touches the demo archive: it refuses to run unless
- * ARCHIVE_DATA_SOURCE=demo, and the demo locations are checked to be apart
- * from the personal archive's (src/config/data-source.ts).
+ * Seeds the demo archive with the demo dataset (src/demo/dataset; see
+ * src/demo/seed-demo.ts). Only ever touches the demo archive: it refuses to
+ * run unless ARCHIVE_DATA_SOURCE=demo, and the demo locations are checked to
+ * be apart from the personal archive's (src/config/data-source.ts). Offline:
+ * no network requests and no AI calls.
  *
- *   npm run demo:seed              # seed (re-running is safe: imports are idempotent)
+ *   npm run demo:seed              # seed (re-running is safe: nothing is added twice)
  *   npm run demo:seed -- --reset   # delete the demo archive first, then seed
+ *                                  # (stop the demo server first: it holds the database open)
  */
 import { rmSync } from "node:fs";
 import { parseArgs } from "node:util";
@@ -54,8 +56,10 @@ async function seed(databasePath: string, mediaDir: string, reset: boolean, owne
   const db = openDatabase(databasePath);
   try {
     const summary = await seedDemoArchive({ repository: new SqliteArchiveRepository(db), storage: new LocalMediaStorage(mediaDir), ownerId });
-    const imported = summary.ingestion.files.reduce((n, f) => n + f.imported, 0);
-    console.log(`Demo archive seeded: ${imported} source records imported, ${summary.images} placeholder images.`);
+    console.log(
+      `Demo archive seeded: ${summary.items} items (${summary.ingestion.newItems} new), ${summary.mediaFiles} media files, ` +
+        `${summary.aiOrganizationsAdded} AI organizations added.`,
+    );
     console.log(`  database: ${databasePath}\n  media:    ${mediaDir}`);
     return 0;
   } finally {

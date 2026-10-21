@@ -18,10 +18,13 @@
  * ("… ideas", "inspiration for …", "color palette reference …"): it weighs
  * least, holds no phrases, and never counts toward corroboration (see
  * NON_CORROBORATING_FIELDS); generic words earn nothing there (see GENERIC_TERMS).
+ * note is what the user wrote alongside a DM share (MessageContext.userNote):
+ * their own words about the item, as specific as tags.
  */
 export const SEARCH_FIELD_WEIGHTS = {
   tags: 3,
   creator: 3,
+  note: 3,
   caption: 2,
   summary: 1,
   usefulFor: 0.5,
@@ -43,13 +46,13 @@ export const NON_CORROBORATING_FIELDS: readonly SearchField[] = ["usefulFor"];
 
 /**
  * Weight of the query's words appearing together as a phrase, by field. A
- * phrase in the item's own caption or creator name is the strongest evidence.
+ * phrase in the item's own caption, creator name or the user's note is the strongest evidence.
  * A phrase in AI tags weighs as much only when the item has no caption (the
  * AI's description is then all the text it has); next to a caption that
  * doesn't say it, the AI's phrase is an addition and weighs less
  * (CAPTIONED_TAG_PHRASE_WEIGHT). usefulFor, type and category hold no phrases.
  */
-export const PHRASE_FIELD_WEIGHTS = { caption: 3, creator: 3, tags: 3, summary: 1 } as const;
+export const PHRASE_FIELD_WEIGHTS = { caption: 3, creator: 3, note: 3, tags: 3, summary: 1 } as const;
 export const CAPTIONED_TAG_PHRASE_WEIGHT = 2;
 
 export type PhraseField = keyof typeof PHRASE_FIELD_WEIGHTS;

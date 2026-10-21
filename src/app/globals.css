@@ -898,12 +898,13 @@ main.library {
 }
 
 .focus-source {
+  margin: 0;
   color: var(--color-text-faint);
   font-size: var(--text-xs);
   overflow-wrap: anywhere;
 }
 
-.focus-source:hover {
+a.focus-source:hover {
   color: var(--color-text-muted);
 }
 

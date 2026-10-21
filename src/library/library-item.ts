@@ -31,8 +31,8 @@ export type LibraryItem = {
   matched?: string;
   /** What Focus can show, in order (slides, video, frames or cover). */
   media: ViewableMedia[];
-  /** Where the original lives, in human terms. */
-  source: { name: string; handle?: string; url: string };
+  /** Where the original lives, in human terms. No url for demo items, which have no real original. */
+  source: { name: string; handle?: string; url?: string };
 };
 
 /** How much caption a media-less item carries (its tile shows less). */
@@ -53,6 +53,7 @@ const FIELD_LABELS: Record<SearchField, string> = {
   summary: "summary",
   usefulFor: "useful for",
   caption: "caption",
+  note: "your note",
 };
 
 export function libraryItemOf(card: ArchiveCard): LibraryItem {
@@ -74,9 +75,9 @@ export function libraryItemOf(card: ArchiveCard): LibraryItem {
     ...(card.matchedFields?.length && { matched: card.matchedFields.map((f) => FIELD_LABELS[f]).join(" · ") }),
     media: card.viewable,
     source: {
-      name: sourceNameOf(card.sourceUrl),
+      name: card.sourceUrl ? sourceNameOf(card.sourceUrl) : "Demo item",
       ...(card.creator?.username && { handle: `@${card.creator.username}` }),
-      url: card.sourceUrl,
+      ...(card.sourceUrl && { url: card.sourceUrl }),
     },
   };
 }

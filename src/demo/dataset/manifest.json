@@ -1,0 +1,1099 @@
+{
+  "version": 1,
+  "about": "The demo archive's 12-item starter dataset. Identities, captions and notes are synthetic; every media file is CC0 (see sources and files). Seeded by src/demo/seed-demo.ts; checked by src/demo/manifest.ts.",
+  "seededAt": "2026-10-20T09:00:00.000Z",
+  "owner": "Demo Owner",
+  "items": [
+    {
+      "shortcode": "DemoKnit01",
+      "theme": "crafts",
+      "kind": "carousel",
+      "source": {
+        "type": "saved",
+        "at": "2026-10-18T19:12:00.000Z"
+      },
+      "creator": {
+        "username": "slowstitch.studio",
+        "displayName": "Slow Stitch Studio"
+      },
+      "caption": "Winter cardigan, slow progress. Swatch, pattern notes, the yarn stash and a close look at the ply. #knitting #handknit #yarnlove",
+      "media": {
+        "images": [
+          {
+            "file": "knit01-1.jpg",
+            "width": 960,
+            "height": 640
+          },
+          {
+            "file": "knit01-2.jpg",
+            "width": 960,
+            "height": 987
+          },
+          {
+            "file": "knit01-3.jpg",
+            "width": 960,
+            "height": 640
+          },
+          {
+            "file": "knit01-4.jpg",
+            "width": 960,
+            "height": 438
+          }
+        ]
+      },
+      "ai": {
+        "id": "local:shortcode:DemoKnit01:ai:2026-10-21T10:34:05.040Z",
+        "fields": {
+          "type": "inspiration",
+          "category": "craft",
+          "tags": [
+            "knitting",
+            "yarn",
+            "swatch",
+            "texture",
+            "craft",
+            "flatlay",
+            "slow fashion"
+          ],
+          "summary": "A carousel post by Slow Stitch Studio documenting the slow progress of a handknit winter cardigan project, featuring stitch swatches, close-ups of the yarn ply, pattern notes on botanical stationery, and cozy crafting workspace flatlays.",
+          "usefulFor": [
+            "visual reference for yarn ply and knit stitch textures",
+            "aesthetic inspiration for styling craft and stationery flatlays",
+            "creative ideas for documenting work-in-progress knitting projects",
+            "cozy, slow craft workspace moodboarding"
+          ]
+        },
+        "confidence": 0.9,
+        "taxonomyVersion": "v1",
+        "provider": "openrouter",
+        "model": "dots-studio/dots-3-note-preview:free",
+        "promptVersion": "organize-v1/media",
+        "createdAt": "2026-10-21T10:34:05.040Z"
+      }
+    },
+    {
+      "shortcode": "DemoClay02",
+      "theme": "crafts",
+      "kind": "reel",
+      "source": {
+        "type": "saved",
+        "at": "2026-10-16T08:40:00.000Z"
+      },
+      "creator": {
+        "username": "wheelandkiln",
+        "displayName": "Wheel & Kiln"
+      },
+      "caption": "Throwing a set of breakfast bowls, then the shelf they end up on. #pottery #wheelthrown",
+      "media": {
+        "video": {
+          "file": "clay02.mp4",
+          "width": 720,
+          "height": 1280,
+          "durationMs": 7200
+        }
+      },
+      "ai": {
+        "id": "local:shortcode:DemoClay02:ai:2026-10-21T10:34:57.460Z",
+        "fields": {
+          "type": "inspiration",
+          "category": "craft",
+          "tags": [
+            "pottery",
+            "wheelthrown",
+            "ceramics",
+            "clay",
+            "handcraft",
+            "bowls",
+            "shelfdisplay"
+          ],
+          "summary": "The video shows a close-up, black-and-white perspective of hands shaping wet clay on a pottery wheel, followed by a view of shelves stacked with various ceramic bowls, cups, and vessels in a studio setting.",
+          "usefulFor": [
+            "visual reference for ceramic shapes and forms",
+            "inspiration for close-up craft photography focusing on hands and texture",
+            "reference for studio shelf organization and ceramic display styling"
+          ]
+        },
+        "confidence": 0.9,
+        "taxonomyVersion": "v1",
+        "provider": "openrouter",
+        "model": "dots-studio/dots-3-note-preview:free",
+        "promptVersion": "organize-v1/media",
+        "createdAt": "2026-10-21T10:34:57.460Z"
+      }
+    },
+    {
+      "shortcode": "DemoRoom03",
+      "theme": "interiors",
+      "kind": "post",
+      "source": {
+        "type": "saved",
+        "at": "2026-10-14T21:05:00.000Z"
+      },
+      "creator": {
+        "username": "quietcorners",
+        "displayName": "Quiet Corners"
+      },
+      "caption": "A reading corner with a lamp that has seen a few decades. #interiordesign #vintagefurniture",
+      "media": {
+        "images": [
+          {
+            "file": "room03.jpg",
+            "width": 960,
+            "height": 1440
+          }
+        ]
+      },
+      "ai": {
+        "id": "local:shortcode:DemoRoom03:ai:2026-10-21T10:34:22.322Z",
+        "fields": {
+          "type": "inspiration",
+          "category": "design",
+          "tags": [
+            "vintage interior",
+            "reading corner",
+            "wingback chair",
+            "scallop lampshade",
+            "wood paneling",
+            "cozy aesthetic"
+          ],
+          "summary": "A cozy vintage reading corner featuring a classic patterned wingback armchair, a white scalloped floor lamp, and a small white side table set against dark wood paneling.",
+          "usefulFor": [
+            "vintage interior styling inspiration",
+            "cozy reading corner setup ideas",
+            "warm moody color palette reference",
+            "retro furniture pairing guide"
+          ]
+        },
+        "confidence": 0.9,
+        "taxonomyVersion": "v1",
+        "provider": "openrouter",
+        "model": "dots-studio/dots-3-note-preview:free",
+        "promptVersion": "organize-v1/media",
+        "createdAt": "2026-10-21T10:34:22.322Z"
+      }
+    },
+    {
+      "shortcode": "DemoShelf04",
+      "theme": "interiors",
+      "kind": "carousel",
+      "source": {
+        "type": "saved",
+        "at": "2026-10-12T17:30:00.000Z"
+      },
+      "creator": {
+        "username": "objectsofuse",
+        "displayName": "Objects of Use"
+      },
+      "caption": "Three small things by the windowsill: a bud vase, the arm lamp, a jar of ranunculus.",
+      "media": {
+        "images": [
+          {
+            "file": "shelf04-1.jpg",
+            "width": 960,
+            "height": 552
+          },
+          {
+            "file": "shelf04-2.jpg",
+            "width": 960,
+            "height": 643
+          },
+          {
+            "file": "shelf04-3.jpg",
+            "width": 960,
+            "height": 640
+          }
+        ]
+      },
+      "ai": {
+        "id": "local:shortcode:DemoShelf04:ai:2026-10-21T10:35:21.675Z",
+        "fields": {
+          "type": "inspiration",
+          "category": "photography",
+          "tags": [
+            "minimalist styling",
+            "still life photography",
+            "color palette",
+            "interior details",
+            "glass jar",
+            "ranunculus",
+            "simple aesthetics"
+          ],
+          "summary": "A carousel of three minimalist, beautifully styled images showcasing small everyday objects: a small plant in a decorated vase against a vibrant blue wall, a sleek black arm lamp against a sage green wall, and a close-up of purple-green ranunculus flowers in glass jars. The series emphasizes clean compositions, simple still life, and striking color contrasts.",
+          "usefulFor": [
+            "color palette inspiration (vibrant blue and sage green)",
+            "minimalist interior styling ideas",
+            "still life photography composition reference",
+            "simple object arrangement examples",
+            "visual mood board for clean, quiet aesthetics"
+          ]
+        },
+        "confidence": 0.9,
+        "taxonomyVersion": "v1",
+        "provider": "openrouter",
+        "model": "dots-studio/dots-3-note-preview:free",
+        "promptVersion": "organize-v1/media",
+        "createdAt": "2026-10-21T10:35:21.675Z"
+      }
+    },
+    {
+      "shortcode": "DemoDenim05",
+      "theme": "fashion",
+      "kind": "post",
+      "source": {
+        "type": "saved",
+        "at": "2026-10-10T12:20:00.000Z"
+      },
+      "creator": {
+        "username": "indigoarchive",
+        "displayName": "Indigo Archive"
+      },
+      "caption": null,
+      "media": {
+        "images": [
+          {
+            "file": "denim05.jpg",
+            "width": 960,
+            "height": 640
+          }
+        ]
+      },
+      "ai": {
+        "id": "local:shortcode:DemoDenim05:ai:2026-10-21T10:35:40.060Z",
+        "fields": {
+          "type": "inspiration",
+          "category": "fashion",
+          "tags": [
+            "custom denim",
+            "donut patch",
+            "streetwear",
+            "pastel aesthetic",
+            "embroidered patch",
+            "diy fashion"
+          ],
+          "summary": "A close-up photograph of a light-wash denim jacket customized with a pink frosted donut patch and handwritten text, worn over a light pink t-shirt against a bright blue backdrop.",
+          "usefulFor": [
+            "DIY clothing customization ideas",
+            "playful patch placement reference",
+            "pastel streetwear color palette",
+            "vintage denim styling inspiration"
+          ]
+        },
+        "confidence": 0.9,
+        "taxonomyVersion": "v1",
+        "provider": "openrouter",
+        "model": "dots-studio/dots-3-note-preview:free",
+        "promptVersion": "organize-v1/media",
+        "createdAt": "2026-10-21T10:35:40.060Z"
+      }
+    },
+    {
+      "shortcode": "DemoRack06",
+      "theme": "fashion",
+      "kind": "reel",
+      "source": {
+        "type": "saved",
+        "at": "2026-10-08T10:00:00.000Z"
+      },
+      "creator": {
+        "username": "secondrack",
+        "displayName": "Second Rack"
+      },
+      "caption": "Sunday sort-out at the shop: wooden hangers, the shirt rail and a new bolt of linen. #thrifted #slowfashion",
+      "media": {
+        "frames": [
+          {
+            "file": "rack06-f00000.jpg",
+            "timeMs": 0,
+            "width": 720,
+            "height": 1280
+          },
+          {
+            "file": "rack06-f01750.jpg",
+            "timeMs": 1750,
+            "width": 720,
+            "height": 1280
+          },
+          {
+            "file": "rack06-f03500.jpg",
+            "timeMs": 3500,
+            "width": 720,
+            "height": 1280
+          },
+          {
+            "file": "rack06-f04000.jpg",
+            "timeMs": 4000,
+            "width": 720,
+            "height": 1280
+          },
+          {
+            "file": "rack06-f05250.jpg",
+            "timeMs": 5250,
+            "width": 720,
+            "height": 1280
+          },
+          {
+            "file": "rack06-f06500.jpg",
+            "timeMs": 6500,
+            "width": 720,
+            "height": 1280
+          },
+          {
+            "file": "rack06-f06750.jpg",
+            "timeMs": 6750,
+            "width": 720,
+            "height": 1280
+          },
+          {
+            "file": "rack06-f07000.jpg",
+            "timeMs": 7000,
+            "width": 720,
+            "height": 1280
+          }
+        ],
+        "cover": {
+          "file": "rack06-cover.jpg",
+          "width": 960,
+          "height": 640
+        },
+        "discardedVideo": {
+          "mimeType": "video/mp4",
+          "byteLength": 827150,
+          "durationMs": 10400,
+          "width": 720,
+          "height": 1280
+        }
+      },
+      "ai": {
+        "id": "local:shortcode:DemoRack06:ai:2026-10-21T10:36:23.427Z",
+        "fields": {
+          "type": "inspiration",
+          "category": "fashion",
+          "tags": [
+            "wooden hangers",
+            "visual merchandising",
+            "color coordination",
+            "slow fashion",
+            "wardrobe organization",
+            "t-shirt display"
+          ],
+          "summary": "A visually satisfying reel showing the neat organization of a clothing shop, featuring color-coordinated t-shirts on light wooden hangers hanging from an industrial pipe rail, alongside close-ups of dark wooden hangers.",
+          "usefulFor": [
+            "visual merchandising layout ideas for retail spaces",
+            "color blocking palette reference for wardrobe styling",
+            "aesthetic inspiration for neat closet organization",
+            "creative reference for slow fashion brand content"
+          ]
+        },
+        "confidence": 0.8,
+        "taxonomyVersion": "v1",
+        "provider": "openrouter",
+        "model": "dots-studio/dots-3-note-preview:free",
+        "promptVersion": "organize-v1/media",
+        "createdAt": "2026-10-21T10:36:23.427Z"
+      }
+    },
+    {
+      "shortcode": "DemoPaint07",
+      "theme": "art",
+      "kind": "carousel",
+      "source": {
+        "type": "saved",
+        "at": "2026-10-06T16:45:00.000Z"
+      },
+      "creator": {
+        "username": "paletteknife.days",
+        "displayName": "Palette Knife Days"
+      },
+      "caption": "Testing a new pan set before the weekend class. #watercolor #paintswatch",
+      "media": {
+        "images": [
+          {
+            "file": "paint07-1.jpg",
+            "width": 960,
+            "height": 638
+          },
+          {
+            "file": "paint07-2.jpg",
+            "width": 960,
+            "height": 960
+          }
+        ]
+      },
+      "ai": {
+        "id": "local:shortcode:DemoPaint07:ai:2026-10-21T10:36:49.032Z",
+        "fields": {
+          "type": "reference",
+          "category": "art",
+          "tags": [
+            "watercolor",
+            "color palette",
+            "paint swatch",
+            "art supplies",
+            "pigments",
+            "painting"
+          ],
+          "summary": "A visual showcase of a new watercolor pan set, featuring a vibrant close-up of used colorful paint pans and a clean flat-lay layout of the full color spectrum grid with a paintbrush.",
+          "usefulFor": [
+            "color palette reference for mixing and matching hues",
+            "visualizing the color range of a watercolor set",
+            "inspiration for organizing and presenting art supplies",
+            "swatching and color mapping reference"
+          ]
+        },
+        "confidence": 0.9,
+        "taxonomyVersion": "v1",
+        "provider": "openrouter",
+        "model": "dots-studio/dots-3-note-preview:free",
+        "promptVersion": "organize-v1/media",
+        "createdAt": "2026-10-21T10:36:49.032Z"
+      }
+    },
+    {
+      "shortcode": "DemoBloom08",
+      "theme": "art",
+      "kind": "post",
+      "source": {
+        "type": "saved",
+        "at": "2026-10-04T09:15:00.000Z"
+      },
+      "creator": {
+        "username": "herbarium.notes",
+        "displayName": "Herbarium Notes"
+      },
+      "caption": "Studying old botanical paintings for line weight and framing.",
+      "media": {
+        "images": [
+          {
+            "file": "bloom08.jpg",
+            "width": 855,
+            "height": 1080
+          }
+        ]
+      },
+      "ai": {
+        "id": "local:shortcode:DemoBloom08:ai:2026-10-21T10:37:17.269Z",
+        "fields": {
+          "type": "inspiration",
+          "category": "art",
+          "tags": [
+            "botanical",
+            "miniature painting",
+            "line weight",
+            "gilded border",
+            "floral",
+            "pink flower",
+            "ornate frame"
+          ],
+          "summary": "An elegant botanical painting of a pink flower stalk with green leaves, set against a plain cream background and surrounded by multiple layers of ornate, gold-gilded decorative borders. The piece highlights fine line work and classical botanical styling.",
+          "usefulFor": [
+            "reference for delicate line weight and botanical details",
+            "example of ornate, multi-layered gilded framing",
+            "inspiration for symmetrical floral compositions",
+            "study of traditional color palettes (pink, green, gold, deep blue)"
+          ]
+        },
+        "confidence": 0.9,
+        "taxonomyVersion": "v1",
+        "provider": "openrouter",
+        "model": "dots-studio/dots-3-note-preview:free",
+        "promptVersion": "organize-v1/media",
+        "createdAt": "2026-10-21T10:37:17.269Z"
+      }
+    },
+    {
+      "shortcode": "DemoTram09",
+      "theme": "travel",
+      "kind": "post",
+      "source": {
+        "type": "messages",
+        "at": "2026-10-03T20:30:00.000Z",
+        "thread": "Trip planning",
+        "sender": "owner",
+        "with": "Maya",
+        "note": "Lisbon in May? This is the tram route up to the castle viewpoint"
+      },
+      "creator": {
+        "username": "streetcar.diaries"
+      },
+      "caption": "The old line rattling up the hill. #lisbon #tram",
+      "media": {
+        "images": [
+          {
+            "file": "tram09.jpg",
+            "width": 960,
+            "height": 638
+          }
+        ]
+      },
+      "ai": {
+        "id": "local:shortcode:DemoTram09:ai:2026-10-21T10:34:36.066Z",
+        "fields": {
+          "type": "inspiration",
+          "category": "photography",
+          "tags": [
+            "graffiti",
+            "tram",
+            "lisbon",
+            "street photography",
+            "urban art",
+            "color palette"
+          ],
+          "summary": "A vibrant photograph of a vintage yellow tram covered in colorful graffiti, climbing a steep cobblestone street in Lisbon. The image captures a striking blend of historic urban architecture and bold street art.",
+          "usefulFor": [
+            "color palette reference for vibrant street-art styles",
+            "inspiration for juxtaposing vintage elements with modern graffiti art",
+            "reference for urban landscape photography composition",
+            "creative ideas for street art murals and typography"
+          ]
+        },
+        "confidence": 0.9,
+        "taxonomyVersion": "v1",
+        "provider": "openrouter",
+        "model": "dots-studio/dots-3-note-preview:free",
+        "promptVersion": "organize-v1/media",
+        "createdAt": "2026-10-21T10:34:36.066Z"
+      }
+    },
+    {
+      "shortcode": "DemoLake10",
+      "theme": "travel",
+      "kind": "carousel",
+      "source": {
+        "type": "saved",
+        "at": "2026-10-01T07:50:00.000Z"
+      },
+      "creator": {
+        "username": "northboundtrains",
+        "displayName": "Northbound Trains"
+      },
+      "caption": "Night train north, and the lake at the end of the line. #slowtravel #trainjourney",
+      "media": {
+        "images": [
+          {
+            "file": "lake10-1.jpg",
+            "width": 960,
+            "height": 640
+          },
+          {
+            "file": "lake10-2.jpg",
+            "width": 960,
+            "height": 720
+          }
+        ]
+      },
+      "ai": {
+        "id": "local:shortcode:DemoLake10:ai:2026-10-21T10:37:33.328Z",
+        "fields": {
+          "type": "inspiration",
+          "category": "photography",
+          "tags": [
+            "reflection photography",
+            "train travel",
+            "twilight landscape",
+            "motion blur",
+            "color grading",
+            "symmetry",
+            "travel mood"
+          ],
+          "summary": "A two-part visual journey contrasting a serene twilight reflection of a snow-capped mountain in a still lake with a dynamic, motion-blurred view down the aisle of an empty train carriage.",
+          "usefulFor": [
+            "mood board creation for travel and outdoor themes",
+            "color palette reference for cool twilight and warm yellow interior tones",
+            "composition study for symmetry and reflection in landscape photography",
+            "creative prompt for dual-image storytelling on social media"
+          ]
+        },
+        "confidence": 0.9,
+        "taxonomyVersion": "v1",
+        "provider": "openrouter",
+        "model": "dots-studio/dots-3-note-preview:free",
+        "promptVersion": "organize-v1/media",
+        "createdAt": "2026-10-21T10:37:33.328Z"
+      }
+    },
+    {
+      "shortcode": "DemoCat11",
+      "theme": "internet",
+      "kind": "post",
+      "source": {
+        "type": "saved",
+        "at": "2026-09-29T22:10:00.000Z"
+      },
+      "creator": {
+        "username": "catcontent.daily",
+        "displayName": "Cat Content Daily"
+      },
+      "caption": "When the group chat goes quiet for exactly four minutes. #catsofinstagram #mood",
+      "media": {
+        "images": [
+          {
+            "file": "cat11.jpg",
+            "width": 960,
+            "height": 640
+          }
+        ]
+      },
+      "ai": {
+        "id": "local:shortcode:DemoCat11:ai:2026-10-21T10:37:55.720Z",
+        "fields": {
+          "type": "inspiration",
+          "category": "photography",
+          "tags": [
+            "cat portrait",
+            "low-key lighting",
+            "black background",
+            "animal photography",
+            "grey fur",
+            "dramatic profile"
+          ],
+          "summary": "A dramatic, high-contrast portrait of a fluffy grey cat in profile looking upwards against a deep black background, accompanied by a humorous caption about waiting for group chat replies.",
+          "usefulFor": [
+            "reference for low-key animal portrait lighting",
+            "example of dramatic monochrome color palette",
+            "visual inspiration for moody profile compositions",
+            "social media meme format pairing relatable text with atmospheric animal photos"
+          ]
+        },
+        "confidence": 0.9,
+        "taxonomyVersion": "v1",
+        "provider": "openrouter",
+        "model": "dots-studio/dots-3-note-preview:free",
+        "promptVersion": "organize-v1/media",
+        "createdAt": "2026-10-21T10:37:55.720Z"
+      }
+    },
+    {
+      "shortcode": "DemoDisk12",
+      "theme": "internet",
+      "kind": "post",
+      "source": {
+        "type": "messages",
+        "at": "2026-09-27T13:05:00.000Z",
+        "thread": "Group chat",
+        "sender": "Sam",
+        "with": "Sam"
+      },
+      "creator": {
+        "username": "oldtech.club"
+      },
+      "caption": "Save icon, actual size. #retrotech",
+      "media": {
+        "images": [
+          {
+            "file": "disk12.jpg",
+            "width": 960,
+            "height": 641
+          }
+        ]
+      },
+      "ai": {
+        "id": "local:shortcode:DemoDisk12:ai:2026-10-21T10:36:03.050Z",
+        "fields": {
+          "type": "reference",
+          "category": "other",
+          "tags": [
+            "floppy disk",
+            "retro tech",
+            "color palette",
+            "save icon",
+            "vintage technology",
+            "plastic texture",
+            "grid layout"
+          ],
+          "summary": "A close-up photograph of multiple colorful 3.5-inch floppy disks arranged in an overlapping grid, showcasing the physical form of the classic 'save' icon.",
+          "usefulFor": [
+            "visual reference for the physical design of colorful floppy disks",
+            "color palette inspiration for retro-themed graphic projects",
+            "creative visual metaphor for the 'save' icon in physical form"
+          ]
+        },
+        "confidence": 0.9,
+        "taxonomyVersion": "v1",
+        "provider": "openrouter",
+        "model": "dots-studio/dots-3-note-preview:free",
+        "promptVersion": "organize-v1/media",
+        "createdAt": "2026-10-21T10:36:03.050Z"
+      }
+    }
+  ],
+  "searchCases": [
+    { "query": "breakfast bowls", "matches": "caption", "expect": [{ "shortcode": "DemoClay02", "withinTop": 1, "field": "caption" }] },
+    { "query": "windowsill", "matches": "caption", "expect": [{ "shortcode": "DemoShelf04", "withinTop": 1, "field": "caption" }] },
+    { "query": "#watercolor", "matches": "hashtag", "expect": [{ "shortcode": "DemoPaint07", "withinTop": 1, "field": "caption" }] },
+    { "query": "slow travel", "matches": "hashtag", "expect": [{ "shortcode": "DemoLake10", "withinTop": 1, "field": "caption" }] },
+    { "query": "@herbarium.notes", "matches": "creator", "expect": [{ "shortcode": "DemoBloom08", "withinTop": 1, "field": "creator" }] },
+    { "query": "Wheel & Kiln", "matches": "creator", "expect": [{ "shortcode": "DemoClay02", "withinTop": 1, "field": "creator" }] },
+    { "query": "castle viewpoint", "matches": "note", "expect": [{ "shortcode": "DemoTram09", "withinTop": 1, "field": "note" }] },
+    { "query": "denim jacket", "matches": "ai", "expect": [{ "shortcode": "DemoDenim05", "withinTop": 1, "field": "summary" }] },
+    { "query": "graffiti", "matches": "ai", "expect": [{ "shortcode": "DemoTram09", "withinTop": 1, "field": "tags" }] },
+    { "query": "wingback chair", "matches": "ai", "expect": [{ "shortcode": "DemoRoom03", "withinTop": 1, "field": "summary" }] },
+    { "query": "snow-capped mountain", "matches": "ai", "expect": [{ "shortcode": "DemoLake10", "withinTop": 1, "field": "summary" }] }
+  ],
+  "sources": {
+    "stocksnap-OJ8A0RI8C2": {
+      "title": "Knitting Yarn",
+      "creator": "Freestocks.org",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "landingUrl": "https://stocksnap.io/photo/knitting-yarn-OJ8A0RI8C2",
+      "openverseId": "9dbcb532-9f42-4e63-9385-bd8319a2a60d"
+    },
+    "stocksnap-E0J256V2Y0": {
+      "title": "Yarn Knitting",
+      "creator": "Giulia Bertelli",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "landingUrl": "https://stocksnap.io/photo/yarn-knitting-E0J256V2Y0",
+      "openverseId": "c789e562-11b2-4b28-a37d-9e4b3447f842"
+    },
+    "stocksnap-CR4FKGO3YG": {
+      "title": "Yarn Thread",
+      "creator": "Giulia Bertelli",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "landingUrl": "https://stocksnap.io/photo/yarn-thread-CR4FKGO3YG",
+      "openverseId": "5dfea7b0-9931-4873-80fb-d8fe8e1ac326"
+    },
+    "stocksnap-7V8QCNKSMU": {
+      "title": "Yarn Macro",
+      "creator": "Steve Johnson",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "landingUrl": "https://stocksnap.io/photo/yarn-macro-7V8QCNKSMU",
+      "openverseId": "364bc810-b450-4da6-802e-16254609c4fc"
+    },
+    "stocksnap-SWDR6XR7YS": {
+      "title": "Ceramics Pottery",
+      "creator": "Barn Images",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "landingUrl": "https://stocksnap.io/photo/ceramics-pottery-SWDR6XR7YS",
+      "openverseId": "9b85f4f2-259b-4373-9243-310043bddfc9"
+    },
+    "stocksnap-5AGZX1ZSDQ": {
+      "title": "Art Clay",
+      "creator": "Quino Al",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "landingUrl": "https://stocksnap.io/photo/art-clay-5AGZX1ZSDQ",
+      "openverseId": "bfaa5515-117a-430c-ba9e-fc696d9bc0db"
+    },
+    "stocksnap-SHE40GOPPL": {
+      "title": "Vintage Chair",
+      "creator": "EVG Photos",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "landingUrl": "https://stocksnap.io/photo/vintage-chair-SHE40GOPPL",
+      "openverseId": "b2212e74-10a3-4507-a95d-cc00cbfd4f26"
+    },
+    "stocksnap-TKT8BUD2H6": {
+      "title": "Flower Vase",
+      "creator": "PICSELI",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "landingUrl": "https://stocksnap.io/photo/flower-vase-TKT8BUD2H6",
+      "openverseId": "75784ece-eb11-4750-b032-b66bfc736336"
+    },
+    "stocksnap-6QHJ61570D": {
+      "title": "Lamp Light",
+      "creator": "David van Dijk",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "landingUrl": "https://stocksnap.io/photo/lamp-light-6QHJ61570D",
+      "openverseId": "4044d5c6-a4b8-46da-b447-41c3126e6a3d"
+    },
+    "stocksnap-KEVZQAZM73": {
+      "title": "Vase Masonjar",
+      "creator": "Maria Shanina",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "landingUrl": "https://stocksnap.io/photo/vase-masonjar-KEVZQAZM73",
+      "openverseId": "ec463dc3-ce59-49c4-9f69-694540bcd5fc"
+    },
+    "stocksnap-UMLWILXWPK": {
+      "title": "Blue Denim",
+      "creator": "Benjamin Voros",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "landingUrl": "https://stocksnap.io/photo/blue-denim-UMLWILXWPK",
+      "openverseId": "26476ecc-37c6-4c48-83e9-b5d7eb4184e6"
+    },
+    "stocksnap-LTQSRPX2A4": {
+      "title": "Wooden Hangers",
+      "creator": "Matt Bango",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "landingUrl": "https://stocksnap.io/photo/wooden-hangers-LTQSRPX2A4",
+      "openverseId": "754972dc-c86f-4790-ab7e-7cd40acb7ede"
+    },
+    "stocksnap-DDAA823B04": {
+      "title": "Clothes Shirts",
+      "creator": "Jeff Sheldon",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "landingUrl": "https://stocksnap.io/photo/clothes-shirts-DDAA823B04",
+      "openverseId": "893f9d98-a322-45c0-976a-6f1b931365d3"
+    },
+    "stocksnap-KXTLKQCVOS": {
+      "title": "Linen Fabric",
+      "creator": "Seacoast Sage",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "landingUrl": "https://stocksnap.io/photo/linen-fabric-KXTLKQCVOS",
+      "openverseId": "d1214885-f3ea-4a84-8ad3-e1dff502da20"
+    },
+    "stocksnap-ZN97ZIF3ZU": {
+      "title": "Fashion Clothes",
+      "creator": "Hannah Morgan",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "landingUrl": "https://stocksnap.io/photo/fashion-clothes-ZN97ZIF3ZU",
+      "openverseId": "cb666116-0eff-4f56-b6ce-c4b859ba2858"
+    },
+    "stocksnap-2RY71UDSXO": {
+      "title": "Watercolor Paint",
+      "creator": "Miguel Á. Padriñán",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "landingUrl": "https://stocksnap.io/photo/watercolor-paint-2RY71UDSXO",
+      "openverseId": "5d404d3d-ee72-4073-a018-ddd7ccbab604"
+    },
+    "stocksnap-FH2GACQETE": {
+      "title": "Watercolor Paint",
+      "creator": "Copper and Wild",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "landingUrl": "https://stocksnap.io/photo/watercolor-paint-FH2GACQETE",
+      "openverseId": "b6e8846a-0e1b-4af8-9fe7-a51ae8b1e186"
+    },
+    "met-825610": {
+      "title": "Botanical Painting: Geranium",
+      "creator": "The Metropolitan Museum of Art (Open Access)",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "landingUrl": "https://www.metmuseum.org/art/collection/search/825610",
+      "openverseId": "a6857939-a7f8-4ff2-bff9-a9f99f151419"
+    },
+    "stocksnap-2174058CFB": {
+      "title": "Tramcar Streetcar",
+      "creator": "Skitter Photo",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "landingUrl": "https://stocksnap.io/photo/tramcar-streetcar-2174058CFB",
+      "openverseId": "17a756f3-786d-4e99-9546-b193844b45c9"
+    },
+    "stocksnap-WL4Q1JLUDJ": {
+      "title": "Mountains Lake",
+      "creator": "Bonnie Moreland",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "landingUrl": "https://stocksnap.io/photo/mountains-lake-WL4Q1JLUDJ",
+      "openverseId": "f7e54c2c-1d42-4d96-a6b8-5be7af6a69ae"
+    },
+    "stocksnap-NH5S9PPRVF": {
+      "title": "Train Trip",
+      "creator": "Ian Prince",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "landingUrl": "https://stocksnap.io/photo/train-trip-NH5S9PPRVF",
+      "openverseId": "ef78ce45-a360-4296-ba2b-be0e67ca28b5"
+    },
+    "stocksnap-OU5O7ZUVH7": {
+      "title": "Gray Cat",
+      "creator": "Snapwire",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "landingUrl": "https://stocksnap.io/photo/gray-cat-OU5O7ZUVH7",
+      "openverseId": "81f5ecc8-98f9-4819-87cd-dce74e8564ff"
+    },
+    "stocksnap-5SNBAUPE1V": {
+      "title": "Floppy Disk",
+      "creator": "Lenharth Systems",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "landingUrl": "https://stocksnap.io/photo/floppy-disk-5SNBAUPE1V",
+      "openverseId": "279b6089-7ae6-4fed-a11f-261b003d19f6"
+    }
+  },
+  "files": {
+    "knit01-1.jpg": {
+      "from": [
+        "stocksnap-OJ8A0RI8C2"
+      ],
+      "derivation": "Unchanged (StockSnap's 960 px download)."
+    },
+    "knit01-2.jpg": {
+      "from": [
+        "stocksnap-E0J256V2Y0"
+      ],
+      "derivation": "Unchanged (StockSnap's 960 px download)."
+    },
+    "knit01-3.jpg": {
+      "from": [
+        "stocksnap-CR4FKGO3YG"
+      ],
+      "derivation": "Unchanged (StockSnap's 960 px download)."
+    },
+    "knit01-4.jpg": {
+      "from": [
+        "stocksnap-7V8QCNKSMU"
+      ],
+      "derivation": "Unchanged (StockSnap's 960 px download)."
+    },
+    "clay02.mp4": {
+      "from": [
+        "stocksnap-SWDR6XR7YS",
+        "stocksnap-5AGZX1ZSDQ"
+      ],
+      "derivation": "A 7.2 s, 720×1280 H.264 video (no audio) generated with ffmpeg from the two photos: a slow zoom on each, joined by a crossfade."
+    },
+    "room03.jpg": {
+      "from": [
+        "stocksnap-SHE40GOPPL"
+      ],
+      "derivation": "Unchanged (StockSnap's 960 px download)."
+    },
+    "shelf04-1.jpg": {
+      "from": [
+        "stocksnap-TKT8BUD2H6"
+      ],
+      "derivation": "Unchanged (StockSnap's 960 px download)."
+    },
+    "shelf04-2.jpg": {
+      "from": [
+        "stocksnap-6QHJ61570D"
+      ],
+      "derivation": "Unchanged (StockSnap's 960 px download)."
+    },
+    "shelf04-3.jpg": {
+      "from": [
+        "stocksnap-KEVZQAZM73"
+      ],
+      "derivation": "Unchanged (StockSnap's 960 px download)."
+    },
+    "denim05.jpg": {
+      "from": [
+        "stocksnap-UMLWILXWPK"
+      ],
+      "derivation": "Unchanged (StockSnap's 960 px download)."
+    },
+    "rack06-f00000.jpg": {
+      "from": [
+        "stocksnap-LTQSRPX2A4",
+        "stocksnap-DDAA823B04",
+        "stocksnap-KXTLKQCVOS"
+      ],
+      "derivation": "Frame at 0 s of a 10.4 s, 720×1280 video generated with ffmpeg from the three photos (slow zoom, crossfades; the video is not kept), chosen with FfmpegFrameExtractor.representativeFrames."
+    },
+    "rack06-f01750.jpg": {
+      "from": [
+        "stocksnap-LTQSRPX2A4",
+        "stocksnap-DDAA823B04",
+        "stocksnap-KXTLKQCVOS"
+      ],
+      "derivation": "Frame at 1.75 s of the same generated video (see rack06-f00000.jpg)."
+    },
+    "rack06-f03500.jpg": {
+      "from": [
+        "stocksnap-LTQSRPX2A4",
+        "stocksnap-DDAA823B04",
+        "stocksnap-KXTLKQCVOS"
+      ],
+      "derivation": "Frame at 3.5 s of the same generated video (see rack06-f00000.jpg)."
+    },
+    "rack06-f04000.jpg": {
+      "from": [
+        "stocksnap-LTQSRPX2A4",
+        "stocksnap-DDAA823B04",
+        "stocksnap-KXTLKQCVOS"
+      ],
+      "derivation": "Frame at 4 s of the same generated video (see rack06-f00000.jpg)."
+    },
+    "rack06-f05250.jpg": {
+      "from": [
+        "stocksnap-LTQSRPX2A4",
+        "stocksnap-DDAA823B04",
+        "stocksnap-KXTLKQCVOS"
+      ],
+      "derivation": "Frame at 5.25 s of the same generated video (see rack06-f00000.jpg)."
+    },
+    "rack06-f06500.jpg": {
+      "from": [
+        "stocksnap-LTQSRPX2A4",
+        "stocksnap-DDAA823B04",
+        "stocksnap-KXTLKQCVOS"
+      ],
+      "derivation": "Frame at 6.5 s of the same generated video (see rack06-f00000.jpg)."
+    },
+    "rack06-f06750.jpg": {
+      "from": [
+        "stocksnap-LTQSRPX2A4",
+        "stocksnap-DDAA823B04",
+        "stocksnap-KXTLKQCVOS"
+      ],
+      "derivation": "Frame at 6.75 s of the same generated video (see rack06-f00000.jpg)."
+    },
+    "rack06-f07000.jpg": {
+      "from": [
+        "stocksnap-LTQSRPX2A4",
+        "stocksnap-DDAA823B04",
+        "stocksnap-KXTLKQCVOS"
+      ],
+      "derivation": "Frame at 7 s of the same generated video (see rack06-f00000.jpg)."
+    },
+    "rack06-cover.jpg": {
+      "from": [
+        "stocksnap-ZN97ZIF3ZU"
+      ],
+      "derivation": "Unchanged (StockSnap's 960 px download); stands in for the creator's chosen cover."
+    },
+    "paint07-1.jpg": {
+      "from": [
+        "stocksnap-2RY71UDSXO"
+      ],
+      "derivation": "Unchanged (StockSnap's 960 px download)."
+    },
+    "paint07-2.jpg": {
+      "from": [
+        "stocksnap-FH2GACQETE"
+      ],
+      "derivation": "Unchanged (StockSnap's 960 px download)."
+    },
+    "bloom08.jpg": {
+      "from": [
+        "met-825610"
+      ],
+      "derivation": "Downscaled from 3166×4000 to 855×1080 (JPEG)."
+    },
+    "tram09.jpg": {
+      "from": [
+        "stocksnap-2174058CFB"
+      ],
+      "derivation": "Unchanged (StockSnap's 960 px download)."
+    },
+    "lake10-1.jpg": {
+      "from": [
+        "stocksnap-WL4Q1JLUDJ"
+      ],
+      "derivation": "Unchanged (StockSnap's 960 px download)."
+    },
+    "lake10-2.jpg": {
+      "from": [
+        "stocksnap-NH5S9PPRVF"
+      ],
+      "derivation": "Unchanged (StockSnap's 960 px download)."
+    },
+    "cat11.jpg": {
+      "from": [
+        "stocksnap-OU5O7ZUVH7"
+      ],
+      "derivation": "Unchanged (StockSnap's 960 px download)."
+    },
+    "disk12.jpg": {
+      "from": [
+        "stocksnap-5SNBAUPE1V"
+      ],
+      "derivation": "Unchanged (StockSnap's 960 px download)."
+    }
+  }
+}

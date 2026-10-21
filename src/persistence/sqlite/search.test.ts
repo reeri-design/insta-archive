@@ -29,6 +29,8 @@ async function addItem(
     caption?: string;
     ai?: Partial<OrganizationFields>;
     curated?: Partial<OrganizationFields>;
+    /** What the user wrote alongside the DM share (needs a "messages" source). */
+    note?: string;
     at?: string;
   },
 ) {
@@ -41,6 +43,7 @@ async function addItem(
     id: `${sc}:${source}` as SourceRecordId, archiveItemId: itemId, source,
     originalUrl: `https://www.instagram.com/p/${sc}/`, occurredAt: options.at ?? T0,
     exportLocation: { file: `${source}.json` }, raw: {}, importedAt: T0,
+    ...(source === "messages" && options.note && { message: { sentByOwner: true, userNote: options.note } }),
   })));
   const provenance = { from: "export", sourceRecordId: `${sc}:${options.sources[0]}` as SourceRecordId } as const;
   await repo.saveOriginalMetadata(itemId, {
@@ -131,6 +134,20 @@ describe("search matches each field", () => {
   test("a curated organization replaces the AI suggestion for search", async () => {
     assert.deepEqual(await ids("poster"), ["Poster6"]);
     assert.deepEqual(await ids("typography"), []);
+  });
+
+  test("the user's note on a DM share", async () => {
+    await addItem("Noted8", { sources: ["messages"], caption: "sunday market haul", note: "Quilting pattern for grandma's birthday" });
+    const result = await search("quilting");
+    assert.deepEqual(result.hits.map((h) => [h.item.id, h.matchedFields]), [[id("Noted8"), ["note"]]]);
+    // The note is the user's own words: it adds to the caption, which still matches.
+    assert.deepEqual(await ids("market"), ["Noted8"]);
+  });
+
+  test("a phrase in the note ranks above the same words apart", async () => {
+    await addItem("Noted8", { sources: ["messages"], note: "the blue door in Porto", at: "2026-09-01T00:00:00.000Z" });
+    await addItem("Apart9", { sources: ["saved"], caption: "a blue sky over the old door", at: "2026-10-05T00:00:00.000Z" });
+    assert.deepEqual(await ids("blue door"), ["Noted8", "Apart9"]);
   });
 });
 

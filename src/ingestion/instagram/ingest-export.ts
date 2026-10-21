@@ -8,6 +8,7 @@ import type {
   ExportFile,
   FileReport,
   ImportOptions,
+  ImportResult,
   ImportWarning,
   SkippedEntry,
 } from "../../importers/instagram/types.ts";
@@ -53,7 +54,20 @@ export async function ingestInstagramExport(
   options: ImportOptions,
   unreadableFiles: IngestionSummary["unreadableFiles"] = [],
 ): Promise<IngestionSummary> {
-  const result = importInstagramExport(files, options);
+  return persistImportResult(repository, importInstagramExport(files, options), options, unreadableFiles);
+}
+
+/**
+ * Stores an import result (see ingestInstagramExport) in one transaction.
+ * Separate from parsing so a caller that builds its own export, such as the
+ * demo seeder, can add user context the parser never sets before storing.
+ */
+export async function persistImportResult(
+  repository: ArchiveRepository,
+  result: ImportResult,
+  options: ImportOptions,
+  unreadableFiles: IngestionSummary["unreadableFiles"] = [],
+): Promise<IngestionSummary> {
   const warnings = [...result.warnings];
   const summary: IngestionSummary = {
     files: result.files,

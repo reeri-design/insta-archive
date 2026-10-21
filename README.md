@@ -44,15 +44,33 @@ The app works on one of two archives, chosen by `ARCHIVE_DATA_SOURCE` (`src/conf
 ```bash
 npm run dev                    # personal archive, http://localhost:3000 (unchanged)
 
-npm run demo:seed              # create/refresh the demo archive (tiny placeholder data); --reset to start over
+npm run demo:seed              # create/refresh the demo archive (the 12-item demo dataset); --reset to start over
 npm run dev:demo               # demo archive, http://localhost:3001
 npm run build && npm run start:demo   # or a production server on the demo archive
 ```
 
 - The two never share a location: every database and media path is resolved in one place, and a configuration where the demo archive's database, its folder, or its media would equal, contain or sit inside the personal archive's (or the other way round) is refused in either mode.
-- `demo:seed` refuses to run unless the demo archive is selected; it imports the repository's own synthetic test export and a few generated placeholder images — nothing from a personal archive. `/demo-data/` is git-ignored.
+- `demo:seed` refuses to run unless the demo archive is selected. It seeds the demo dataset (below), nothing from a personal archive. `/demo-data/` is git-ignored.
 - The CLIs (`import:instagram`, `retrieve:media`, `enrich:ai`, …) follow the same selection; personal is the default. An explicit `--database <path>` still overrides it.
 - Run one `next dev` per checkout at a time (they share `.next/`); to have both archives open, use `npm run build && npm run start:demo` beside `npm run dev`.
+- Demo items never link to Instagram: their shortcodes are invented, so the app shows "Demo item" instead of an "open original" link (`linksToOriginals`, `src/config/data-source.ts`).
+
+### The demo dataset
+
+`src/demo/dataset/manifest.json` and its `media/` (about 5.4 MB): 12 items, two each for crafts, interiors, fashion, art, travel and internet brain. Among them: image-only posts, carousels (one of four slides), a Reel with its video kept, a frames-only Reel with its cover, captions with hashtags, an item without a caption, a DM you sent with your own note, and a DM a friend sent.
+
+- **Identities are synthetic:** shortcodes start with `Demo`, creators, captions and notes are made up.
+- **Media is CC0**, mostly from StockSnap and one Met Open Access painting, found through Openverse. The manifest records, per file, its sources (title, creator, license, landing page) and how it was made (unchanged, downscaled, a generated video, or a frame of one).
+- **AI organizations are real and recorded:** one `enrich:ai` run against the demo archive (OpenRouter, `dots-studio/dots-3-note-preview:free`, 2026-10-21), stored in the manifest with their provider, model, prompt version and time. Seeding adds them as they are; it never calls an AI provider or the network.
+- **Search cases** in the manifest (caption, hashtag, creator, DM note, AI description) are checked by `src/demo/demo-search.test.ts`; `src/demo/manifest.ts` validates the manifest (identifiers, media files and types, frame limits, provenance, the 10 MB budget, AI wording).
+
+### Editing and resetting the demo
+
+Editing works in the demo as in the personal archive: a review is saved to the demo database only. Re-seeding keeps reviews and adds nothing twice. To start over:
+
+1. Stop the demo server (`dev:demo` / `start:demo`): it keeps the demo database open.
+2. `npm run demo:seed -- --reset` — deletes only the demo database and media, then seeds again.
+3. Start the demo server again.
 
 ## Importing an Instagram export
 

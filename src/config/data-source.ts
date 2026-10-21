@@ -46,6 +46,15 @@ export function dataSourceFromEnv(env: Env = process.env): DataSource {
   return raw as DataSource;
 }
 
+/**
+ * Whether the app links items to their original posts. Not in the demo: its
+ * items are synthetic, and an invented shortcode could open an unrelated real
+ * post on Instagram.
+ */
+export function linksToOriginals(env: Env = process.env): boolean {
+  return dataSourceFromEnv(env) !== "demo";
+}
+
 /** Each source's configured locations (undefined when not set). */
 function configured(env: Env): Record<DataSource, { database?: string; media?: string }> {
   return {

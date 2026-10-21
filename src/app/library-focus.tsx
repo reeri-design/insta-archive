@@ -114,9 +114,13 @@ export function FocusPiece({
 
       <div className="focus-info">
         {current && item.title && <p className="focus-title">{item.title}</p>}
-        <a className="focus-source" href={item.source.url} target="_blank" rel="noreferrer">
-          {sourceLine} <span aria-hidden="true">↗</span>
-        </a>
+        {item.source.url ? (
+          <a className="focus-source" href={item.source.url} target="_blank" rel="noreferrer">
+            {sourceLine} <span aria-hidden="true">↗</span>
+          </a>
+        ) : (
+          <p className="focus-source">{sourceLine}</p>
+        )}
         <div className="focus-actions">
           <Link href={item.detailsHref} className="focus-action" onClick={onDetails}>
             Details

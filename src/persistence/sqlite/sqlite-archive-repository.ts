@@ -628,6 +628,9 @@ export class SqliteArchiveRepository implements ArchiveRepository {
                           FROM original_metadata m WHERE m.archive_item_id = s.id AND m.field = 'creator')) AS creator,
              search_norm((SELECT json_extract(m.value_json, '$')
                           FROM original_metadata m WHERE m.archive_item_id = s.id AND m.field = 'caption')) AS caption,
+             -- What the user wrote alongside DM shares of the item (MessageContext.userNote).
+             search_norm((SELECT group_concat(json_extract(r.message_json, '$.userNote'), ' ')
+                          FROM source_records r WHERE r.archive_item_id = s.id AND r.message_json IS NOT NULL)) AS note,
              search_norm(json_extract(s.org, '$.type')) AS type,
              search_norm(json_extract(s.org, '$.category')) AS category,
              search_norm(json_extract(s.org, '$.summary')) AS summary,

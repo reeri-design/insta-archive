@@ -65,9 +65,13 @@ export default async function ItemPage({ params, searchParams }: PageProps<"/ite
               <h1 className="detail-title detail-title-quiet">{[KIND_LABELS[archiveItem.kind], creator && `by ${creator}`].filter(Boolean).join(" ")}</h1>
             )}
             <p className="detail-source">
-              <a href={archiveItem.canonicalUrl} target="_blank" rel="noreferrer">
-                {[item.source.name, item.source.handle].filter(Boolean).join(" · ")} <span aria-hidden="true">↗</span>
-              </a>
+              {item.source.url ? (
+                <a href={item.source.url} target="_blank" rel="noreferrer">
+                  {[item.source.name, item.source.handle].filter(Boolean).join(" · ")} <span aria-hidden="true">↗</span>
+                </a>
+              ) : (
+                [item.source.name, item.source.handle].filter(Boolean).join(" · ")
+              )}
             </p>
           </header>
 
@@ -101,9 +105,13 @@ export default async function ItemPage({ params, searchParams }: PageProps<"/ite
               <dd>{KIND_LABELS[archiveItem.kind]}</dd>
               <dt>Original</dt>
               <dd>
-                <a href={archiveItem.canonicalUrl} target="_blank" rel="noreferrer">
-                  {archiveItem.canonicalUrl}
-                </a>
+                {item.source.url ? (
+                  <a href={item.source.url} target="_blank" rel="noreferrer">
+                    {item.source.url}
+                  </a>
+                ) : (
+                  "None: a sample item in the demo archive"
+                )}
               </dd>
               {mediaNotes(detail).length > 0 && (
                 <>
