@@ -614,13 +614,19 @@ main.library {
 /*
  * Hover / keyboard focus on any tile, on the Canvas and in Search alike: a quiet
  * "Details" pill in the bottom-left corner (straight to the item's Details) and,
- * in Search, where the query matched beside it.
+ * in Search, where the query matched on its own line beneath it, across the
+ * tile's full width and wrapping rather than cut off.
  */
-.tile-details,
-.tile-hint {
+.tile-overlay {
   position: absolute;
+  right: var(--space-2);
   bottom: var(--space-2);
-  height: var(--tile-pill-height);
+  left: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  max-height: calc(100% - 2 * var(--space-2));
   opacity: 0;
   transform: translateY(2px);
   transition: opacity var(--motion-fast) var(--ease-out), transform var(--motion-fast) var(--ease-out);
@@ -632,9 +638,10 @@ main.library {
 }
 
 .tile-details {
-  left: var(--space-2);
   display: flex;
+  flex: none;
   align-items: center;
+  height: var(--tile-pill-height);
   padding: 0 14px;
   border-radius: var(--radius-pill);
   background: var(--color-surface-elevated);
@@ -650,33 +657,20 @@ main.library {
   text-decoration: none;
 }
 
-.tile-hint {
-  right: var(--space-2);
-  left: calc(var(--space-2) + 88px); /* beside the Details pill */
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-}
-
-.tile-frame:hover > .tile-details,
-.tile-frame:focus-within > .tile-details,
-.tile-frame:hover .tile-hint,
-.tile-frame:focus-within .tile-hint {
+.tile-frame:hover > .tile-overlay,
+.tile-frame:focus-within > .tile-overlay {
   opacity: 1;
   transform: none;
 }
 
-.tile-frame:hover > .tile-details,
-.tile-frame:focus-within > .tile-details {
+.tile-frame:hover > .tile-overlay > .tile-details,
+.tile-frame:focus-within > .tile-overlay > .tile-details {
   pointer-events: auto;
 }
 
-.tile-frame:has(> .tile-text) > .tile-details,
-.tile-text .tile-hint {
+.tile-frame:has(> .tile-text) > .tile-overlay {
+  right: var(--space-1);
   bottom: var(--space-1);
-}
-
-.tile-frame:has(> .tile-text) > .tile-details {
   left: var(--space-1);
 }
 
@@ -694,15 +688,19 @@ main.library {
   opacity: 0;
 }
 
-.tile-hint .tile-matched {
+/* Where the query matched: whole words, wrapping across the tile; never truncated on a usual tile. */
+.tile-hint {
+  min-height: 0;
+  max-width: 100%;
+  margin: 0;
   overflow: hidden;
   color: var(--color-text-faint);
   font-size: var(--text-xs);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
-.tile-media .tile-hint .tile-matched {
+.tile-frame:has(> .tile-media) .tile-hint {
   color: var(--color-on-media);
   text-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
 }
@@ -736,8 +734,7 @@ main.library {
 
 @media (prefers-reduced-motion: reduce) {
   .library-canvas,
-  .tile-hint,
-  .tile-details,
+  .tile-overlay,
   .tile-media::after {
     transition: none;
   }

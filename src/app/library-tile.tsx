@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import type { MediaState } from "../archive-view/archive-view.ts";
-import { excerptOf, type LibraryItem } from "../library/library-item.ts";
+import { excerptOf, matchHintId, matchHintText, type LibraryItem } from "../library/library-item.ts";
 import { textShape } from "../library/library-layout.ts";
 
 const STATE_LABELS: Record<Exclude<MediaState, "available">, string> = {
@@ -17,20 +17,30 @@ const STATE_LABELS: Record<Exclude<MediaState, "available">, string> = {
  * The tile links to `href` (on the Canvas its Focus URL, which the canvas
  * handles itself; in Search its Details). Hover or keyboard focus also reveals
  * a quiet "Details" link in the bottom corner, straight to the item's Details,
- * a sibling of the tile's own link (links can't nest).
+ * a sibling of the tile's own link (links can't nest). In Search, where the
+ * query matched sits on its own line beneath it, wrapping rather than cut off.
  */
 export function Tile({ item, href, occurrence }: { item: LibraryItem; href: string; occurrence: string }) {
+  const hint = item.matched ? { id: matchHintId(item.key, occurrence), text: matchHintText(item.matched) } : undefined;
   return (
     <div className="tile-frame">
-      <TileLink item={item} href={href} occurrence={occurrence} />
-      <Link href={item.detailsHref} prefetch={false} className="tile-details" data-details-link="" aria-label={`Details: ${item.label}`} draggable={false}>
-        Details
-      </Link>
+      <TileLink item={item} href={href} occurrence={occurrence} hint={hint} />
+      <div className="tile-overlay">
+        <Link href={item.detailsHref} prefetch={false} className="tile-details" data-details-link="" aria-label={`Details: ${item.label}`} draggable={false}>
+          Details
+        </Link>
+        {/* Read once, as the tile link's description (aria-describedby), not as a separate piece of text. */}
+        {hint && (
+          <p id={hint.id} className="tile-hint" aria-hidden="true">
+            {hint.text}
+          </p>
+        )}
+      </div>
     </div>
   );
 }
 
-function TileLink({ item, href, occurrence }: { item: LibraryItem; href: string; occurrence: string }) {
+function TileLink({ item, href, occurrence, hint }: { item: LibraryItem; href: string; occurrence: string; hint?: { id: string; text: string } }) {
   const excerpt = item.text ? excerptOf(item.text, 220) : undefined;
   const ariaLabel = [item.label, item.title ?? (excerpt && excerptOf(excerpt, 90))].filter(Boolean).join(": ");
   const { preview } = item;
@@ -38,6 +48,8 @@ function TileLink({ item, href, occurrence }: { item: LibraryItem; href: string;
     href,
     prefetch: false,
     "aria-label": ariaLabel,
+    // Where the query matched: a tooltip, and the link's accessible description.
+    ...(hint && { title: hint.text, "aria-describedby": hint.id }),
     "data-focus-key": item.key,
     "data-occurrence": occurrence,
     draggable: false,
@@ -59,7 +71,6 @@ function TileLink({ item, href, occurrence }: { item: LibraryItem; href: string;
             {item.storedMediaCount > 1 && item.storedMediaCount}
           </span>
         )}
-        <Hint matched={item.matched} />
       </Link>
     );
   }
@@ -80,18 +91,7 @@ function TileLink({ item, href, occurrence }: { item: LibraryItem; href: string;
           </span>
         )}
       </div>
-      <Hint matched={item.matched} />
     </Link>
-  );
-}
-
-/** Hover / keyboard focus, in Search: where the query matched. */
-function Hint({ matched }: { matched: string | undefined }) {
-  if (!matched) return null;
-  return (
-    <span className="tile-hint" aria-hidden="true">
-      <span className="tile-matched">matched in {matched}</span>
-    </span>
   );
 }
 

@@ -27,7 +27,7 @@ export type LibraryItem = {
   ratio: number;
   storedMediaCount: number;
   mediaState: MediaState;
-  /** Search results: where the query matched, e.g. "caption · tags". */
+  /** Search results: where the query matched, e.g. "caption · AI: tags" (see matchHint). */
   matched?: string;
   /** What Focus can show, in order (slides, video, frames or cover). */
   media: ViewableMedia[];
@@ -56,10 +56,40 @@ const FIELD_LABELS: Record<SearchField, string> = {
   note: "your note",
 };
 
+/** The original post's fields and the user's own note, in the order a hint names them. */
+const ORIGINAL_HINT_ORDER: readonly SearchField[] = ["caption", "note", "creator"];
+/** The organization's fields (AI, or the user's review of it), in the order a hint names them. */
+const ORGANIZATION_HINT_ORDER: readonly SearchField[] = ["tags", "summary", "usefulFor", "type", "category"];
+
+/**
+ * Where a search matched, keeping the item's own words apart from the
+ * organization: "caption · your note · AI: tags, summary". The organization
+ * is the AI's unless the user reviewed it (search then uses the review).
+ * Only the given fields are named; none gives no hint.
+ */
+export function matchHint(fields: readonly SearchField[] | undefined, reviewed: boolean): string | undefined {
+  const matched = new Set(fields);
+  const original = ORIGINAL_HINT_ORDER.filter((f) => matched.has(f)).map((f) => FIELD_LABELS[f]);
+  const organization = ORGANIZATION_HINT_ORDER.filter((f) => matched.has(f)).map((f) => FIELD_LABELS[f]);
+  const parts = [...original, ...(organization.length > 0 ? [`${reviewed ? "your review" : "AI"}: ${organization.join(", ")}`] : [])];
+  return parts.length > 0 ? parts.join(" · ") : undefined;
+}
+
+/** A tile's match hint as shown, and as its tooltip and accessible description: "matched in caption · AI: tags". */
+export function matchHintText(matched: string): string {
+  return `matched in ${matched}`;
+}
+
+/** The id of a tile's match hint, unique per tile occurrence (it describes that tile's link). */
+export function matchHintId(key: string, occurrence: string): string {
+  return `match-${`${key}-${occurrence}`.replace(/[^A-Za-z0-9_-]/g, "_")}`;
+}
+
 export function libraryItemOf(card: ArchiveCard): LibraryItem {
   const creator = card.creator?.username ? `@${card.creator.username}` : card.creator?.displayName;
   const hasMedia = card.viewable.length > 0;
   const title = hasMedia && card.caption ? titleOf(card.caption) : undefined;
+  const matched = matchHint(card.matchedFields, card.reviewStatus === "reviewed");
   return {
     key: card.key,
     detailsHref: card.href,
@@ -72,7 +102,7 @@ export function libraryItemOf(card: ArchiveCard): LibraryItem {
     ratio: tileRatio(card),
     storedMediaCount: card.storedMediaCount,
     mediaState: card.mediaState,
-    ...(card.matchedFields?.length && { matched: card.matchedFields.map((f) => FIELD_LABELS[f]).join(" · ") }),
+    ...(matched && { matched }),
     media: card.viewable,
     source: {
       name: card.sourceUrl ? sourceNameOf(card.sourceUrl) : "Demo item",

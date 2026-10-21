@@ -24,6 +24,8 @@ import {
 import { FOCUS_PARAM } from "../library/focus-param.ts";
 import type { LibraryItem } from "../library/library-item.ts";
 import { focusWidth } from "../library/library-layout.ts";
+// RETURN_KEY tells Details it was opened from here, so its Back returns to this exact view.
+import { RETURN_KEY } from "./items/[key]/back-link.tsx";
 import { FocusPiece, focusRatioOf } from "./library-focus.tsx";
 import { Tile } from "./library-tile.tsx";
 
@@ -31,8 +33,6 @@ import { Tile } from "./library-tile.tsx";
 const HISTORY_KEY = "libraryFocus";
 /** The view (camera, focused occurrence) kept in this history entry when Details opens, for Back. */
 const VIEW_KEY = "libraryView";
-/** Tells Details it was opened from here, so its Back returns to this exact view (see back-link.tsx). */
-const RETURN_KEY = "library:return-to";
 
 type SavedView = { camera: Camera; clicked?: { key: string; column: number; row: number }; beforeFocus?: Camera };
 

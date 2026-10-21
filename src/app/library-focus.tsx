@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { MediaState } from "../archive-view/archive-view.ts";
+import { arrowKeyEventOf, arrowStep } from "../library/arrow-keys.ts";
 import type { LibraryItem } from "../library/library-item.ts";
 import { MediaViewer } from "./media-viewer.tsx";
 
@@ -97,10 +98,9 @@ export function FocusPiece({
       tabIndex={-1}
       style={{ width }}
       onKeyDown={(event) => {
-        if (count < 2 || (event.target as HTMLElement).tagName === "VIDEO") return;
-        if (event.key === "ArrowRight") step(1);
-        else if (event.key === "ArrowLeft") step(-1);
-        else return;
+        const delta = count > 1 ? arrowStep(arrowKeyEventOf(event)) : 0;
+        if (delta === 0) return;
+        step(delta);
         event.preventDefault();
       }}
     >

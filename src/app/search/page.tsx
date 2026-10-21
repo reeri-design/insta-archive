@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { searchArchiveCards } from "../../archive-view/archive-view.ts";
 import { FOCUS_PARAM } from "../../library/focus-param.ts";
 import { libraryItemOf } from "../../library/library-item.ts";
+import { NO_RESULTS_HINT } from "../../library/search-copy.ts";
 import { QUERY_PARAM, searchHref } from "../../library/search-url.ts";
 import { archiveRepository, OWNER_ID } from "../archive-server.ts";
 import { SearchResults } from "./search-results.tsx";
@@ -40,7 +41,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
       ) : cards.length === 0 ? (
         <div className="search-empty" aria-live="polite">
           <p>Nothing matches “{query}” yet.</p>
-          <p className="search-empty-hint">Try fewer words, a creator’s @name, or a word you remember from the caption.</p>
+          <p className="search-empty-hint">{NO_RESULTS_HINT}</p>
         </div>
       ) : (
         // A new query starts a new grid: fresh batches, no carried-over state.

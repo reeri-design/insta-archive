@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { ViewableMedia } from "../../../archive-view/archive-view.ts";
+import { arrowKeyEventOf, arrowStep } from "../../../library/arrow-keys.ts";
 import { MediaViewer } from "../../media-viewer.tsx";
 
 const NOTES: Partial<Record<ViewableMedia["role"], string>> = {
@@ -18,12 +19,17 @@ export function DetailMedia({ media }: { media: ViewableMedia[] }) {
   return (
     <figure
       className="detail-media"
-      aria-label={count > 1 ? `Media, ${count} ${media[0]!.role === "frame" ? "frames" : "slides"}` : "Media"}
+      // Focusable when there is more than one to step through, so ← and → work straight away (a click on the media focuses it too).
+      tabIndex={count > 1 ? 0 : undefined}
+      aria-label={
+        count > 1
+          ? `Media, ${count} ${media[0]!.role === "frame" ? "frames" : "slides"}. Left and right arrow keys move between them.`
+          : "Media"
+      }
       onKeyDown={(event) => {
-        if (count < 2 || (event.target as HTMLElement).tagName === "VIDEO") return;
-        if (event.key === "ArrowRight") step(1);
-        else if (event.key === "ArrowLeft") step(-1);
-        else return;
+        const delta = count > 1 ? arrowStep(arrowKeyEventOf(event)) : 0;
+        if (delta === 0) return;
+        step(delta);
         event.preventDefault();
       }}
     >
