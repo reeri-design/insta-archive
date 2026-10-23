@@ -589,6 +589,11 @@ main.library {
   border-style: dashed;
 }
 
+/* A text post is complete as it is: no status dot. */
+.tile-state[data-state="text"]::before {
+  display: none;
+}
+
 /* Small, translucent media markers (carousel, video); never metadata. */
 .tile-marker {
   position: absolute;

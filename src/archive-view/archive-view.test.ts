@@ -194,6 +194,23 @@ describe("library media facts", () => {
     await storeSlide(0, "slide");
     assert.equal(await stateOf("CarouBBB222"), "available");
   });
+
+  test("media state: a text post (retrieval finished, no media at all) is not unavailable media", async () => {
+    const stateOf = async (sc: string) => (await listArchiveCards(repo, OWNER, { pageSize: 50 })).cards.find((c) => c.href === `/items/${sc}`)?.mediaState;
+    const base = { priority: 0, attempts: 1, createdAt: T0, updatedAt: T0, lastAttemptAt: T0 };
+    await repo.saveMediaRetrievalRequest({ ...base, archiveItemId: id("CarouBBB222"), status: "stored" });
+    assert.equal(await stateOf("CarouBBB222"), "text");
+    // Finished, but the media it found is missing (a withheld video, no cover): unavailable, not text.
+    await repo.saveMediaRetrievalRequest({ ...base, archiveItemId: id("ReelAAA111"), status: "stored" });
+    await repo.saveMediaAssets([{
+      id: `${id("ReelAAA111")}:media:0` as MediaAssetId, archiveItemId: id("ReelAAA111"), mediaType: "video", role: "content", position: 0,
+      retrieval: { status: "unavailable", checkedAt: T0, reason: "restricted" },
+    }]);
+    assert.equal(await stateOf("ReelAAA111"), "unavailable");
+    // Not obtainable at all stays unavailable.
+    await repo.saveMediaRetrievalRequest({ ...base, archiveItemId: id("CarouBBB222"), status: "unavailable", lastFailure: { kind: "unavailable", code: "deleted", message: "gone" } });
+    assert.equal(await stateOf("CarouBBB222"), "unavailable");
+  });
 });
 
 describe("focus media", () => {

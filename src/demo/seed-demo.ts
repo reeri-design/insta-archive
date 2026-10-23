@@ -25,6 +25,7 @@ import {
   contentAssetId,
   coverAssetId,
   newRetrievalRequest,
+  recordRetrievalFailure,
   recordRetrievalSuccess,
   RETRIEVAL_PRIORITY,
 } from "../domain/media-retrieval.ts";
@@ -33,7 +34,7 @@ import type { ExportFile } from "../importers/instagram/types.ts";
 import { persistImportResult, type IngestionSummary } from "../ingestion/instagram/ingest-export.ts";
 import { storageKeyFor, type MediaStorage } from "../media/media-storage.ts";
 import type { ArchiveRepository } from "../persistence/archive-repository.ts";
-import { DEMO_MEDIA_DIR, loadDemoManifest, validateDemoManifest, type DemoItem, type DemoManifest } from "./manifest.ts";
+import { DEMO_MEDIA_DIR, loadDemoManifest, sourcesOf, validateDemoManifest, type DemoItem, type DemoManifest } from "./manifest.ts";
 
 export type DemoSeedSummary = {
   ingestion: IngestionSummary;
@@ -62,11 +63,15 @@ export async function seedDemoArchive(options: {
   // The owner's note on a DM share is their own context. The importer never
   // sets it (personal exports carry no such text on shares), so the demo adds
   // it to the parsed record before it is stored; stored records stay as they are.
+  // An item can be shared in several DMs, so each note goes on its own share (same thread, same time).
   for (const item of manifest.items) {
-    if (item.source.type !== "messages" || !item.source.note) continue;
     const imported = result.items.find((i) => i.item.identity.kind === "shortcode" && i.item.identity.shortcode === item.shortcode);
-    for (const record of imported?.sources ?? []) {
-      if (record.source === "messages") record.message = { ...record.message, userNote: item.source.note };
+    for (const source of sourcesOf(item)) {
+      if (source.type !== "messages" || !source.note) continue;
+      const record = imported?.sources.find((r) =>
+        r.source === "messages" && r.message?.threadTitle === source.thread && r.occurredAt !== undefined && Date.parse(r.occurredAt) === Date.parse(source.at));
+      if (!record) throw new Error(`Demo item ${item.shortcode}: no imported DM share in "${source.thread}" at ${source.at} for its note`);
+      record.message = { ...record.message, userNote: source.note };
     }
   }
   const ingestion = await persistImportResult(repository, result, importOptions);
@@ -76,8 +81,9 @@ export async function seedDemoArchive(options: {
   for (const demo of manifest.items) {
     const stored = await repository.findArchiveItemByIdentity(ownerId, { kind: "shortcode", shortcode: demo.shortcode });
     if (!stored) throw new Error(`Demo item ${demo.shortcode} was not imported`);
-    // The export cannot tell a post from a carousel (as media retrieval does, the kind is filled in once).
-    if (stored.kind === "unknown") {
+    // The export cannot tell a post from a carousel (as media retrieval does, the kind is filled in once;
+    // an item without media stays "unknown" when the manifest says so, as nothing was retrieved to tell).
+    if (stored.kind === "unknown" && demo.kind !== "unknown") {
       await repository.saveArchiveItem({ ...stored, kind: demo.kind, updatedAt: manifest.seededAt });
     } else if (stored.kind !== demo.kind) {
       throw new Error(`Demo item ${demo.shortcode} imported as a ${stored.kind}, but the manifest says ${demo.kind}`);
@@ -86,9 +92,12 @@ export async function seedDemoArchive(options: {
     const assets = await storeMedia(storage, stored.id, demo, mediaDir, manifest.seededAt);
     mediaFiles += assets.length;
     await repository.saveMediaAssets(assets);
-    // Marked as retrieved, so nothing ever tries to fetch these made-up posts.
+    // Marked as retrieved (or as unavailable, never retried automatically), so nothing ever tries to fetch these made-up posts.
+    const request = newRetrievalRequest(stored.id, RETRIEVAL_PRIORITY.normal, manifest.seededAt);
     await repository.saveMediaRetrievalRequest(
-      recordRetrievalSuccess(newRetrievalRequest(stored.id, RETRIEVAL_PRIORITY.normal, manifest.seededAt), manifest.seededAt),
+      "unavailable" in demo.media
+        ? recordRetrievalFailure(request, { kind: "unavailable", code: demo.media.unavailable, message: UNAVAILABLE_DETAIL }, manifest.seededAt)
+        : recordRetrievalSuccess(request, manifest.seededAt),
     );
 
     if (demo.ai) {
@@ -102,15 +111,23 @@ export async function seedDemoArchive(options: {
   return { ingestion, items: manifest.items.length, mediaFiles, aiOrganizationsAdded };
 }
 
-/** The demo items as a minimal Instagram export: saved posts, and one thread per DM conversation. */
+/** What retrieval would record about a demo post's missing media (there is no real post to ask). */
+const UNAVAILABLE_DETAIL = "Demo item: its media is recorded as unavailable";
+const WITHHELD_VIDEO_DETAIL = "Demo item: the Reel's video is withheld; its cover is kept";
+
+/**
+ * The demo items as a minimal Instagram export: saved posts, and one thread
+ * per DM conversation. An item with several sources appears in each (the
+ * importer joins them into one archive item by its link).
+ */
 export function demoExportFiles(manifest: DemoManifest): ExportFile[] {
   const urlOf = (item: DemoItem) => `https://www.instagram.com/${item.kind === "reel" ? "reel" : "p"}/${item.shortcode}/`;
   const seconds = (at: string) => Math.floor(Date.parse(at) / 1000);
 
   const saved = manifest.items
-    .filter((item) => item.source.type === "saved")
-    .map((item) => ({
-      timestamp: seconds(item.source.at),
+    .flatMap((item) => sourcesOf(item).flatMap((source) => (source.type === "saved" ? [{ item, at: source.at }] : [])))
+    .map(({ item, at }) => ({
+      timestamp: seconds(at),
       media: [],
       label_values: [
         { label: "URL", value: urlOf(item), href: urlOf(item) },
@@ -129,9 +146,9 @@ export function demoExportFiles(manifest: DemoManifest): ExportFile[] {
     }));
 
   const threads = new Map<string, { with: string; messages: unknown[] }>();
-  for (const item of manifest.items) {
-    if (item.source.type !== "messages") continue;
-    const { thread, sender, with: other, at } = item.source;
+  for (const { item, source } of manifest.items.flatMap((item) => sourcesOf(item).map((source) => ({ item, source })))) {
+    if (source.type !== "messages") continue;
+    const { thread, sender, with: other, at } = source;
     const entry = threads.get(thread) ?? { with: other, messages: [] };
     const fromOwner = sender === "owner";
     entry.messages.push({
@@ -153,7 +170,12 @@ export function demoExportFiles(manifest: DemoManifest): ExportFile[] {
   return [{ path: "your_instagram_activity/saved/saved_posts.json", data: saved }, ...messages];
 }
 
-/** Stores an item's media files and returns their assets, in order (slides by position, frames by time). */
+/**
+ * Stores an item's media files and returns their assets, in order (slides by
+ * position, frames by time), as retrieval records them: a withheld Reel video
+ * is its content asset marked unavailable beside the stored cover; an item
+ * without media has no assets.
+ */
 async function storeMedia(
   storage: MediaStorage,
   itemId: ArchiveItemId,
@@ -180,6 +202,18 @@ async function storeMedia(
     const stored = await put(id, media.video.file, "video/mp4");
     return [{ id, archiveItemId: itemId, mediaType: "video", role: "content", position: 0, retrieval: { status: "stored", ...stored, width, height, durationMs } }];
   }
+  if ("coverOnly" in media) {
+    const coverId = coverAssetId(itemId);
+    const cover = await put(coverId, media.coverOnly.file, "image/jpeg");
+    return [
+      {
+        id: contentAssetId(itemId, 0), archiveItemId: itemId, mediaType: "video", role: "content", position: 0,
+        retrieval: { status: "unavailable", checkedAt: now, reason: "restricted", detail: WITHHELD_VIDEO_DETAIL },
+      },
+      { id: coverId, archiveItemId: itemId, mediaType: "image", role: "cover", retrieval: { status: "stored", ...cover, width: media.coverOnly.width, height: media.coverOnly.height } },
+    ];
+  }
+  if (!("frames" in media)) return []; // unavailable or text only
   // Frames-only, as Reel retrieval stores them: frames without a source video asset, recording the video that was not kept.
   const frames = await Promise.all(media.frames.map(async (frame) => {
     const id = `${itemId}:frame:${frame.timeMs}` as MediaAssetId;

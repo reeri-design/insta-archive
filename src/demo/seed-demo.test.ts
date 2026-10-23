@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, test } from "node:test";
@@ -10,7 +10,8 @@ import { libraryItemOf } from "../library/library-item.ts";
 import { LocalMediaStorage } from "../media/local-media-storage.ts";
 import { openDatabase } from "../persistence/sqlite/database.ts";
 import { SqliteArchiveRepository } from "../persistence/sqlite/sqlite-archive-repository.ts";
-import { DEMO_MEDIA_BUDGET_BYTES, DEMO_THEMES, demoMediaBytes, loadDemoManifest, validateDemoManifest, type DemoManifest } from "./manifest.ts";
+import { DEMO_MEDIA_BUDGET_BYTES, DEMO_MEDIA_DIR, DEMO_THEMES, demoMediaBytes, loadDemoManifest, validateDemoManifest, type DemoItem, type DemoManifest } from "./manifest.ts";
+import { searchCaseFailures } from "./search-cases.ts";
 import { seedDemoArchive } from "./seed-demo.ts";
 
 const OWNER = "local" as UserId;
@@ -199,6 +200,135 @@ describe("seeding the demo archive", () => {
     } finally {
       if (previous === undefined) delete process.env.ARCHIVE_DATA_SOURCE;
       else process.env.ARCHIVE_DATA_SOURCE = previous;
+    }
+  });
+});
+
+/**
+ * The shapes the larger dataset adds, on a small manifest of their own (the
+ * committed dataset doesn't use them yet): an item both saved and shared in
+ * two DMs, a Reel with only its cover, an item whose media is unavailable, a
+ * text-only item, and original media.
+ */
+describe("items beyond posts, carousels and Reels with media", () => {
+  const SEEDED_AT = "2026-10-20T09:00:00.000Z";
+  const item = (shortcode: string, overrides: Partial<DemoItem>): DemoItem => ({
+    shortcode, theme: "art", kind: "post", source: { type: "saved", at: "2026-09-01T10:00:00.000Z" },
+    creator: { username: "maker" }, caption: "A caption", media: { images: [{ file: "card.jpg", width: 960, height: 960 }] }, ai: null, ...overrides,
+  });
+  const fixture = (): DemoManifest => ({
+    version: 1, seededAt: SEEDED_AT, owner: "Demo Owner",
+    items: [
+      item("DemoBoth01", {
+        moreSources: [
+          { type: "messages", at: "2026-09-02T18:00:00.000Z", thread: "Studio", sender: "owner", with: "Ana", note: "the blue we talked about" },
+          { type: "messages", at: "2026-09-05T08:30:00.000Z", thread: "Family", sender: "owner", with: "Sol", note: "for the hallway?" },
+        ],
+      }),
+      item("DemoCover02", { kind: "reel", media: { coverOnly: { file: "cover.jpg", width: 720, height: 1280 } } }),
+      item("DemoGone03", { kind: "unknown", caption: null, media: { unavailable: "deleted" } }),
+      item("DemoWords04", { kind: "unknown", caption: "Rest is part of the practice.", media: { textOnly: true } }),
+    ],
+    searchCases: [
+      { query: "hallway", matches: "note", expect: [{ shortcode: "DemoBoth01", withinTop: 1, field: "note" }], maxResults: 1 },
+      { query: "practice", matches: "caption", expect: [{ shortcode: "DemoWords04", withinTop: 1 }], exclude: ["DemoBoth01"] },
+      { query: "submarine", matches: "none", expect: [] },
+    ],
+    sources: {
+      "original-card": { origin: "original", title: "Blue card", creator: "Insta Archive demo", license: "CC0 1.0", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/", madeWith: "ffmpeg color source, 960×960, no external material" },
+      "stocksnap-x": { title: "Cover", creator: "Someone", license: "CC0 1.0", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/", landingUrl: "https://stocksnap.io/photo/x" },
+    },
+    files: {
+      "card.jpg": { from: ["original-card"], derivation: "Made for the dataset." },
+      "cover.jpg": { from: ["stocksnap-x"], derivation: "Unchanged." },
+    },
+  });
+
+  let dir: string;
+  let mediaDir: string;
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), "insta-archive-demo-shapes-"));
+    mediaDir = join(dir, "dataset-media");
+    mkdirSync(mediaDir);
+    copyFileSync(join(DEMO_MEDIA_DIR, "bloom08.jpg"), join(mediaDir, "card.jpg"));
+    copyFileSync(join(DEMO_MEDIA_DIR, "rack06-cover.jpg"), join(mediaDir, "cover.jpg"));
+  });
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+  test("the fixture is valid", () => {
+    assert.deepEqual(validateDemoManifest(fixture(), mediaDir), []);
+  });
+
+  test("validation catches misuse of the new shapes and fields", () => {
+    const broken = fixture();
+    const [both, cover, gone, words] = broken.items as [DemoItem, DemoItem, DemoItem, DemoItem];
+    both.moreSources!.push({ type: "saved", at: "2026-09-03T10:00:00.000Z" });
+    both.moreSources!.push({ ...(both.moreSources![0] as DemoItem["source"]) });
+    cover.kind = "post";
+    gone.ai = { id: "x", fields: { tags: ["a"], usefulFor: [] }, confidence: 0.5, taxonomyVersion: "v1", provider: "p", model: "m", promptVersion: "v", createdAt: SEEDED_AT };
+    words.caption = null;
+    broken.items.push(item("DemoOdd05", { kind: "unknown" }));
+    broken.items.push(item("DemoEmpty06", { moreSources: [] }));
+    (broken.sources["original-card"] as { madeWith: string }).madeWith = " ";
+    broken.searchCases.push(
+      { query: "x", matches: "none", expect: [{ shortcode: "DemoBoth01", withinTop: 1 }] },
+      { query: "y", matches: "caption", expect: [{ shortcode: "DemoBoth01", withinTop: 3 }], maxResults: 2 },
+      { query: "z", matches: "caption", expect: [{ shortcode: "DemoBoth01", withinTop: 1 }], exclude: ["DemoBoth01", "DemoNope"] },
+    );
+    const errors = validateDemoManifest(broken, mediaDir).join("\n");
+    for (const expected of [
+      "saved at most once", "same DM share is listed twice", "only a Reel keeps just its cover", "without media has no AI organization",
+      "text-only item needs its caption", 'only an item without media may be of kind "unknown"', "moreSources, when given",
+      "original source original-card needs", 'a "none" case expects no results', "beyond maxResults", "both expected and excluded", "excludes unknown item DemoNope",
+    ]) {
+      assert.match(errors, new RegExp(expected.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+    }
+  });
+
+  test("validation enforces the per-file limit", () => {
+    writeFileSync(join(mediaDir, "card.jpg"), Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(1_000_001)]));
+    assert.match(validateDemoManifest(fixture(), mediaDir).join("\n"), /card\.jpg is 1000004 bytes, over the 1000000-byte limit/);
+  });
+
+  test("seeds each shape as retrieval would record it, and the saved-and-shared item once with every context", async () => {
+    const db = openDatabase(join(dir, "archive.sqlite"));
+    try {
+      const repository = new SqliteArchiveRepository(db);
+      const seed = () => seedDemoArchive({ repository, storage: new LocalMediaStorage(join(dir, "media")), ownerId: OWNER, manifest: fixture(), mediaDir });
+      const first = await seed();
+      assert.equal(first.ingestion.newItems, 4);
+      const get = async (shortcode: string) => {
+        const found = await repository.findArchiveItemByIdentity(OWNER, { kind: "shortcode", shortcode });
+        return { aggregate: (await repository.getArchiveItemAggregate(found!.id))!, request: await repository.getMediaRetrievalRequest(found!.id) };
+      };
+
+      const both = await get("DemoBoth01");
+      assert.deepEqual(both.aggregate.sources.map((r) => [r.source, r.message?.threadTitle, r.message?.userNote]), [
+        ["saved", undefined, undefined], ["messages", "Studio", "the blue we talked about"], ["messages", "Family", "for the hallway?"],
+      ]);
+
+      const cover = await get("DemoCover02");
+      assert.deepEqual(cover.aggregate.media.map((m) => [m.role, m.mediaType, m.retrieval.status]).sort(), [["content", "video", "unavailable"], ["cover", "image", "stored"]]);
+      const video = cover.aggregate.media.find((m) => m.role === "content")!.retrieval;
+      assert.equal(video.status === "unavailable" && video.reason, "restricted");
+
+      const gone = await get("DemoGone03");
+      assert.deepEqual([gone.aggregate.item.kind, gone.aggregate.media.length, gone.request?.status, gone.request?.lastFailure?.code], ["unknown", 0, "unavailable", "deleted"]);
+      const words = await get("DemoWords04");
+      assert.deepEqual([words.aggregate.item.kind, words.aggregate.media.length, words.request?.status], ["unknown", 0, "stored"]);
+
+      const { cards } = await listArchiveCards(repository, OWNER, { pageSize: 10 });
+      const state = (sc: string) => cards.find((c) => c.href.endsWith(`/${sc}`))?.mediaState;
+      assert.deepEqual(["DemoBoth01", "DemoCover02", "DemoGone03", "DemoWords04"].map(state), ["available", "available", "unavailable", "text"]);
+
+      // The fixture's cases use maxResults, exclude and "none", checked as the committed dataset's are.
+      for (const c of fixture().searchCases) assert.deepEqual(await searchCaseFailures(repository, OWNER, c), [], c.query);
+
+      const again = await seed();
+      assert.deepEqual([again.ingestion.newItems, again.aiOrganizationsAdded], [0, 0]);
+      assert.equal((await get("DemoBoth01")).aggregate.sources.length, 3, "nothing added twice");
+    } finally {
+      db.close();
     }
   });
 });

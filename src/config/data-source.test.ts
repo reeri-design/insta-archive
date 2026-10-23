@@ -10,6 +10,7 @@ import {
   dataSourceFromEnv,
   DEFAULT_DEMO_DATABASE_PATH,
   DEFAULT_DEMO_MEDIA_STORAGE_DIR,
+  personalArchiveOverlap,
 } from "./data-source.ts";
 import { databasePathFromEnv } from "../persistence/sqlite/database.ts";
 import { mediaStorageDirFromEnv } from "../media/local-media-storage.ts";
@@ -92,5 +93,25 @@ describe("keeping the two archives apart", () => {
       ARCHIVE_DATA_SOURCE: "demo",
     };
     assert.throws(() => archiveMediaDir(env), /overlap/);
+  });
+});
+
+describe("recognizing the personal archive's locations", () => {
+  test("names the personal database, its folder and its media, and what lies inside them", () => {
+    assert.match(personalArchiveOverlap("/archive/data/insta-archive.sqlite", PERSONAL) ?? "", /personal archive's database/);
+    assert.match(personalArchiveOverlap("/archive/data/copy.sqlite", PERSONAL) ?? "", /database folder/);
+    assert.match(personalArchiveOverlap("/archive/data/media/x/y.jpg", PERSONAL) ?? "", /personal archive's/);
+    assert.match(personalArchiveOverlap("/archive", PERSONAL) ?? "", /personal archive's/, "a folder that contains it");
+  });
+
+  test("guards the usual ./data locations even when nothing is configured", () => {
+    assert.match(personalArchiveOverlap("./data/insta-archive.sqlite", {}) ?? "", /personal archive's/);
+    assert.match(personalArchiveOverlap(resolve("data", "other.sqlite"), {}) ?? "", /personal archive's/);
+  });
+
+  test("leaves demo and scratch locations alone", () => {
+    assert.equal(personalArchiveOverlap(DEFAULT_DEMO_DATABASE_PATH, PERSONAL), undefined);
+    assert.equal(personalArchiveOverlap("/archive/data-demo/archive.sqlite", PERSONAL), undefined);
+    assert.equal(personalArchiveOverlap(join(tmpdir(), "scratch", "archive.sqlite"), PERSONAL), undefined);
   });
 });

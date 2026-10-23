@@ -1,15 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import type { MediaState } from "../archive-view/archive-view.ts";
 import { excerptOf, matchHintId, matchHintText, type LibraryItem } from "../library/library-item.ts";
 import { textShape } from "../library/library-layout.ts";
-
-const STATE_LABELS: Record<Exclude<MediaState, "available">, string> = {
-  pending: "Media not retrieved yet",
-  failed: "Media retrieval failed · will retry",
-  unavailable: "Media no longer available",
-};
+import { MEDIA_STATE_LABELS } from "../library/media-state-labels.ts";
 
 /**
  * One occurrence of an archive item, on the Canvas or in Search results: its
@@ -87,7 +81,7 @@ function TileLink({ item, href, occurrence, hint }: { item: LibraryItem; href: s
         {excerpt && item.creator && <div className="tile-byline">{item.creator}</div>}
         {item.mediaState !== "available" && (
           <span className="tile-state" data-state={item.mediaState}>
-            {STATE_LABELS[item.mediaState]}
+            {MEDIA_STATE_LABELS[item.mediaState].tile}
           </span>
         )}
       </div>

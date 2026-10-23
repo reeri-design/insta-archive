@@ -4,6 +4,7 @@ import { reviewInputFrom } from "../../../archive-view/review.ts";
 import { ORGANIZATION_CATEGORIES, ORGANIZATION_TYPES } from "../../../ai/organization-schema.ts";
 import type { FieldOrigin, OrganizationFields, SourceRecord } from "../../../domain/archive-item.ts";
 import { KIND_LABELS, libraryItemOf, titleOf } from "../../../library/library-item.ts";
+import { MEDIA_STATE_LABELS } from "../../../library/media-state-labels.ts";
 import { archiveRepository, OWNER_ID } from "../../archive-server.ts";
 import { formatDate } from "../../format.ts";
 import { saveReview } from "./actions.ts";
@@ -50,7 +51,7 @@ export default async function ItemPage({ params, searchParams }: PageProps<"/ite
               {caption ? <blockquote>{caption}</blockquote> : <p>{`A saved ${item.kindLabel.toLowerCase()}`}</p>}
               <figcaption>
                 <span className="tile-state" data-state={item.mediaState}>
-                  {item.mediaState === "unavailable" ? "Media unavailable" : "Media not saved yet"}
+                  {item.mediaState === "available" ? MEDIA_STATE_LABELS.pending.details : MEDIA_STATE_LABELS[item.mediaState].details}
                 </span>
               </figcaption>
             </figure>

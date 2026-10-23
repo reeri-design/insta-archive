@@ -128,6 +128,26 @@ export function assertSourcesSeparate(env: Env = process.env): void {
   }
 }
 
+/** The personal archive's usual locations (.env.example), guarded even when nothing is configured. */
+const DEFAULT_PERSONAL_LOCATION = { database: "./data/insta-archive.sqlite", media: "./data/media" };
+
+/**
+ * Which of the personal archive's locations `path` equals, contains or lies
+ * inside (its database, that database's folder, or its media), as a
+ * description; undefined when none. Both the configured locations and the
+ * usual ./data ones count, so a tool that must only ever read a demo
+ * archive can refuse anything near the personal one.
+ */
+export function personalArchiveOverlap(path: string, env: Env = process.env): string | undefined {
+  const locations = [configured(env).personal, { database: resolve(DEFAULT_PERSONAL_LOCATION.database), media: resolve(DEFAULT_PERSONAL_LOCATION.media) }];
+  for (const location of locations) {
+    for (const [what, p] of Object.entries(occupied(location))) {
+      if (overlap(resolve(path), p)) return `the personal archive's ${what} (${p})`;
+    }
+  }
+  return undefined;
+}
+
 /** The selected archive's SQLite file. */
 export function archiveDatabasePath(env: Env = process.env): string {
   const source = dataSourceFromEnv(env);

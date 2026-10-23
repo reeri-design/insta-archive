@@ -71,10 +71,12 @@ export type MediaPreview = {
 
 /**
  * What the library can say about an item's media: shown, not retrieved yet,
- * retrieval failed (will be retried), or not obtainable. Derived from the
- * item's assets and retrieval request; nothing new is stored.
+ * retrieval failed (will be retried), not obtainable, or a text post (retrieval
+ * finished and the post has no media at all, so its words are all there is:
+ * not a failure). Derived from the item's assets and retrieval request;
+ * nothing new is stored.
  */
-export type MediaState = "available" | "pending" | "failed" | "unavailable";
+export type MediaState = "available" | "pending" | "failed" | "unavailable" | "text";
 
 /**
  * Media Focus can show, in order: the stored post media (slides, image or
@@ -213,7 +215,7 @@ function toCard(aggregate: ArchiveItemAggregate, request: MediaRetrievalRequest 
     ...(preview && { preview }),
     storedMediaCount: storedContent(aggregate).length,
     reviewStatus: reviewStatusOf(aggregate),
-    mediaState: mediaStateOf(preview, request),
+    mediaState: mediaStateOf(preview, request, aggregate.media.length),
     viewable: viewableOf(aggregate),
     ...(linksToOriginals() && { sourceUrl: item.canonicalUrl }),
     ...(fields && {
@@ -264,10 +266,13 @@ function viewableOf(aggregate: ArchiveItemAggregate): ViewableMedia[] {
 }
 
 /** Shown if there is a preview; otherwise what the retrieval request says (no request yet counts as pending). */
-function mediaStateOf(preview: MediaPreview | undefined, request: MediaRetrievalRequest | undefined): MediaState {
+function mediaStateOf(preview: MediaPreview | undefined, request: MediaRetrievalRequest | undefined, assetCount: number): MediaState {
   if (preview) return "available";
   if (!request || request.status === "pending") return "pending";
   if (request.status === "failed") return "failed";
+  // Retrieval finished with no media assets at all, none stored and none missing: a text post.
+  // (Retrieval records success only once it has stored something, so this is never a failure.)
+  if (request.status === "stored" && assetCount === 0) return "text";
   // "unavailable", or "stored" with nothing previewable (e.g. only unsupported video slides).
   return "unavailable";
 }

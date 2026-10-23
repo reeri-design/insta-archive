@@ -2,25 +2,19 @@
 
 import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
-import type { MediaState } from "../archive-view/archive-view.ts";
 import { arrowKeyEventOf, arrowStep } from "../library/arrow-keys.ts";
 import type { LibraryItem } from "../library/library-item.ts";
+import { MEDIA_STATE_LABELS } from "../library/media-state-labels.ts";
 import { MediaViewer } from "./media-viewer.tsx";
 
 /** Focus shows a library item: its media, identifying text, source and actions. */
 export type FocusItem = LibraryItem;
 
-/** Plain words for why there is nothing to look at (no retrieval details). */
-const STATE_NOTES: Record<Exclude<MediaState, "available">, string> = {
-  pending: "media not saved yet",
-  failed: "media not saved yet",
-  unavailable: "media unavailable",
-};
-
 /** The honest note on the source line: what the media is, when it is not simply the post. */
 function mediaNote(item: FocusItem): string | undefined {
   const [first] = item.media;
-  if (!first) return item.mediaState === "available" ? undefined : STATE_NOTES[item.mediaState];
+  // Plain words for why there is nothing to look at (no retrieval details).
+  if (!first) return item.mediaState === "available" ? undefined : MEDIA_STATE_LABELS[item.mediaState].focus;
   if (first.role === "cover") return "video unavailable";
   if (first.role === "frame") return `${item.media.length} ${item.media.length === 1 ? "frame" : "frames"} from the video`;
   return item.media.length > 1 ? `${item.media.length} slides` : undefined;
