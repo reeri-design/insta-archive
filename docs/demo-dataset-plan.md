@@ -19,7 +19,7 @@
 | Not in English | 3 | Japanese (`DemoKintsugi13`), Portuguese (`DemoAzulejos71`), Spanish (`DemoAnillos53`) |
 | Creators | 67 | 22 recurring (2–3 items each) |
 | From DMs | 20 | 12 you sent with your own note, 8 sent by a friend; 4 also saved (`moreSources`) |
-| Items with AI | 90 planned | Every item with media. The 6 items without media (unavailable or text only) stay unenriched |
+| Items with AI | 91 planned | Every item with media. The 5 items without media (unavailable or text only) stay unenriched |
 
 **DM threads** (all names invented):
 - “Trip planning” with Maya

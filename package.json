@@ -9,6 +9,7 @@
     "start:demo": "ARCHIVE_DATA_SOURCE=demo next start --port 3001",
     "demo:seed": "ARCHIVE_DATA_SOURCE=demo node --env-file-if-exists=.env.local --disable-warning=ExperimentalWarning src/cli/seed-demo.ts",
     "demo:capture-ai": "ARCHIVE_DATA_SOURCE=demo node --env-file-if-exists=.env.local --disable-warning=ExperimentalWarning src/cli/capture-demo-ai.ts",
+    "demo:from-archive": "ARCHIVE_DATA_SOURCE=demo node --env-file-if-exists=.env.local --disable-warning=ExperimentalWarning src/cli/demo-from-archive.ts",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",

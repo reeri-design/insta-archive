@@ -65,6 +65,20 @@ npm run build && npm run start:demo   # or a production server on the demo archi
 - **Search cases** in the manifest (caption, hashtag, creator, DM note, AI description; also several words, word starts and queries that find nothing, with optional result limits and excluded items) are checked by `src/demo/demo-search.test.ts`, which also pins the original 12 items and 11 cases unchanged. Cases that depend on AI output are added only after that output is recorded; `src/demo/manifest.ts` validates the manifest (identifiers, sources, media files and types, frame limits, provenance, the 30 MB budget and per-file limits, AI wording).
 - **Copying AI records in:** after an `enrich:ai` run against a demo archive, `npm run demo:capture-ai -- --database <that archive.sqlite>` reports which records it would copy into the manifest, and `--write` copies them. It opens only the database it is given, read-only. It refuses anything near the personal archive, and any database that holds non-demo items. It fills only items without a record, never replaces one, and keeps each record exactly as stored. The planned 96-item expansion is in `docs/demo-dataset-plan.md`.
 
+### A demo built from your own archive (local only)
+
+Instead of the synthetic dataset, the demo archive can be filled with a hand-picked selection of your own items:
+
+```bash
+npm run demo:from-archive -- --reset   # reads demo-data/selection.json: { "shortcodes": [ … ] }
+npm run dev:demo
+```
+
+- Items are copied exactly as your archive holds them (source records, metadata, retrieved media, Reel frames and covers, AI organizations, reviews). Your personal archive is only read. No network, no AI calls.
+- **Names from your DMs are replaced:** thread titles become "Chat 1", senders become "Friend 1" or "You", and chat text and reactions are dropped from the raw export entries.
+- Creators' usernames, captions and media are real, so this demo is for showing on your machine. It lives in the git-ignored `demo-data/`; never commit it or the selection file.
+- `npm run demo:seed -- --reset` switches back to the synthetic dataset.
+
 ### Editing and resetting the demo
 
 Editing works in the demo as in the personal archive: a review is saved to the demo database only. Re-seeding keeps reviews and adds nothing twice. To start over:
