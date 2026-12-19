@@ -7,8 +7,9 @@ Open work for Insta Archive, gathered from past sessions. Tick items off as they
 Two milestones. Each step says who does it: **you** (an account or a click only you can make) or **code** (work in this repo).
 
 **Milestone 1: open my own archive on another device (phone, another laptop)**
-- [ ] **code** Commit today's work (accounts, Google sign-in, R2, Postgres, batching) and push it to GitHub; hosting deploys from there. The repo is public, but no archive data is in it (`data/` and `demo-data/` are ignored).
-- [ ] **code** Make "show the sign-in link on the page" refuse to work anywhere but your own computer. On a hosted site it would let anyone sign in as anyone.
+- [x] **code** 2026-12-19: today's work committed (`ac20ad4`; setup and welcome kept out). Pages no longer touch the database while the site is built.
+- [ ] **you** Push to GitHub (7 commits waiting); hosting deploys from there. The repo is public, but no archive data is in it (`data/` and `demo-data/` are ignored).
+- [x] **code** 2026-12-19: "show the sign-in link on the page" only works for requests from your own computer, and never on Vercel.
 - [ ] **you** Create a hosted Postgres (Neon) and a Cloudflare R2 bucket with an API token.
 - [ ] **you + code** Copy your archive up: `npm run db:copy-to-postgres` and `npm run media:copy-to-cloud -- --apply` (6.2 GB), then try the app locally against them.
 - [ ] **you** Create the Google sign-in client (or an email service such as Resend) so you can sign in on the hosted site.
