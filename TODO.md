@@ -2,6 +2,25 @@
 
 Open work for Insta Archive, gathered from past sessions. Tick items off as they land; add new ones under the right heading.
 
+## Next: get it online (the shortest path)
+
+Two milestones. Each step says who does it: **you** (an account or a click only you can make) or **code** (work in this repo).
+
+**Milestone 1: open my own archive on another device (phone, another laptop)**
+- [ ] **code** Commit today's work (accounts, Google sign-in, R2, Postgres, batching) and push it to GitHub; hosting deploys from there. The repo is public, but no archive data is in it (`data/` and `demo-data/` are ignored).
+- [ ] **code** Make "show the sign-in link on the page" refuse to work anywhere but your own computer. On a hosted site it would let anyone sign in as anyone.
+- [ ] **you** Create a hosted Postgres (Neon) and a Cloudflare R2 bucket with an API token.
+- [ ] **you + code** Copy your archive up: `npm run db:copy-to-postgres` and `npm run media:copy-to-cloud -- --apply` (6.2 GB), then try the app locally against them.
+- [ ] **you** Create the Google sign-in client (or an email service such as Resend) so you can sign in on the hosted site.
+- [ ] **you + code** Create a Vercel project from the GitHub repo, add the settings (`DATABASE_URL`, `R2_*`, `MEDIA_STORAGE=r2`, `ADMIN_EMAIL`, `APP_URL`, Google keys), deploy, and check it works on your phone.
+
+**Milestone 2: a friend creates their own archive**
+- [ ] **code** Importing on the hosted site: hosting caps uploads at about 4.5 MB per request, and DM export files are often bigger. Read the export in the browser and send it in pieces, and batch the import (it checks posts one at a time today).
+- [ ] **code** Fetching media and writing AI descriptions for them. Hosted functions stop after a few minutes, so the in-app jobs won't run there. Stop-gap for a few friends: run `npm run retrieve:media` and `npm run enrich:ai` from your Mac against the hosted database and R2 (they already support it). Lasting answer: a small always-on worker (it needs ffmpeg for Reels).
+- [ ] **code** Before inviting anyone: a short privacy note, "download my data" and "delete my account".
+- [ ] **code** Finish and commit the setup page (it's the friend's front door) and decide how AI is paid for in the beta (your key with a per-person cap).
+- [ ] **you** Make an invite on your Account page and send it.
+
 ## Setup page (`/setup`)
 
 Built on 2026-11-20 but not committed; it needs more work before it is.
@@ -44,6 +63,8 @@ From the 2026-11-20 assessment of what a new user has to do.
 
 A hosted web app: people sign up in the browser and their archive, media and AI run on our servers. Ordered roughly by when they're needed.
 
+**Decided 2026-12-19: a serverless split.** Web app on Vercel, hosted Postgres (for example Neon), media on Cloudflare R2, and a separate always-on worker for media fetching, AI and ffmpeg.
+
 **Decide first**
 - [x] Test whether Instagram lets a cloud server fetch saved posts. **2026-12-19: yes, at the app's pace.** From a GitHub Actions server (Azure), 30 posts fetched with the app's method (embed page, no login, 2 s apart) gave byte-identical results to this Mac: 29 fetched (10 photos, 10 carousels, 7 Reel videos up to 12.9 MB, 2 Reel covers) and the same 1 removed post. Probe repo: `reeri-design/insta-fetch-probe` (private).
 - [x] Find the cloud rate limit. **2026-12-19: not reached.** 200 posts, 0.5 s apart (400 requests, 560 MB, about 5 minutes) from another Azure address: 196 fetched (91 Reel videos, 55 Reel covers, 39 carousel slides, 11 photos), no refusals or login walls. The 4 failures were removed posts, confirmed removed from this Mac too.
@@ -56,13 +77,25 @@ A hosted web app: people sign up in the browser and their archive, media and AI 
 - [ ] Costs: one heavy archive today is about 7.4 GB of media (mostly Reel videos) and 52 MB of data. Set the per-person storage cap and what happens at the cap (switch new Reels to frames, or ask), plus bandwidth and AI limits.
 
 **Accounts**
-- [ ] Sign-up and sign-in (email link or Google), with sessions. Replace the fixed `OWNER_ID = "local"` with the signed-in user everywhere it's used (pages, actions, the media route, setup). The database already stores an owner per item.
-- [ ] Check every query and route is limited to the signed-in user's items; add tests for one user trying to read another's.
+- [x] 2026-12-19: invite-only sign-in by email link, with sessions; every page, action and route uses the signed-in person's id instead of the fixed `"local"`. The admin (`ADMIN_EMAIL`) takes `"local"`, so the existing archive is theirs. Tests cover one person trying to reach another's items.
+- [x] 2026-12-19: "Continue with Google" beside email links, same invite rules. Needs `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` from a Google Cloud OAuth client before it shows (not yet created, so not tried against Google itself).
+- [ ] Create the Google OAuth client (Google Cloud Console → APIs & Services → Credentials → OAuth client ID → Web application; redirect URI `http://localhost:3000/sign-in/google/callback`, plus the hosted address later) and try it.
+- [ ] Send sign-in links by email (an email service such as Resend) for hosting; today they're only shown on the page (`SIGN_IN_LINK_DELIVERY=show`). Consider a 6-digit code instead of a link.
+- [ ] "Download my data" and "delete my account" (needed before the invite beta).
+- [ ] Per-person AI keys: the key in `.env.local` is shared by every account on the server, so only the admin can change it on `/setup` for now.
+- [ ] Per-person settings that are files today: `data/welcome-picks.json` (the welcome ring's hand-picked list) applies to everyone.
+- [ ] Clean up expired sign-in links and sessions now and then (they're only ignored today).
 
 **Data and media in the cloud**
-- [ ] Hosted database (for example Postgres) as a new `ArchiveRepository` implementation, with the migrations ported. Search is hand-written SQLite SQL and needs porting too; re-run the search suite against it.
-- [ ] Cloud object storage (for example S3 or Cloudflare R2) as a new `MediaStorage` implementation. Serve media through short-lived signed links instead of the current route, which reads each whole file into server memory on every request.
-- [ ] A one-time move of the existing personal archive into the hosted one.
+- [x] 2026-12-19: Postgres as a second `ArchiveRepository` and `AccountRepository` (`DATABASE_URL`), with the schema, search (stored search text in both databases, identical results) and `npm run db:copy-to-postgres`. `npm test` runs the shared database tests on Postgres too (PGlite). Checked on a copy of the real archive: 9,761 items, 25 searches, the AI and media queues all identical to SQLite. Not yet tried against a hosted Postgres.
+- [x] 2026-12-19: Next.js updated 16.3.8 → 16.5.3, fixing the critical advisories (remote code execution in image optimization and `use cache`, server-action denial of service, cache leaks). Lint, typecheck, all tests and the build pass. Still open from `npm audit`: `cross-spawn` (critical, Windows-only, from dev tooling), `ws` and `zod` (high); check where they come from and update.
+- [x] 2026-12-19: batched reads. The home page, search, Shuffle and the welcome ring load many items in a few queries (`getArchiveItemAggregates`, `getMediaRetrievalRequests`). On a real-archive copy in Postgres: 5,150 cards in 0.5 s instead of 9.2 s, identical results. SQLite keeps loading one at a time (about 5 s for the whole home page, as before).
+- [ ] The Instagram import still checks each item one at a time; on a hosted database a first import of thousands of posts will be slow. Batch it before the setup page imports into Postgres.
+- [ ] Create the hosted Postgres (for example Neon), set `DATABASE_URL`, run `npm run db:copy-to-postgres`, and try the app against it.
+- [x] 2026-12-19: the CLIs (import, retrieve media, AI descriptions, Reel frames, media copy) use Postgres when `DATABASE_URL` is set, like the app; `--database <file>` still picks a SQLite file. Their Postgres path hasn't run against a real server yet.
+- [x] 2026-12-19: Cloudflare R2 as a `MediaStorage` (`MEDIA_STORAGE=r2`, no SDK; request signing checked against Amazon's published examples). With R2 on, media is served through short-lived signed links, so the app never passes the bytes through itself. `npm run media:copy-to-cloud` copies the local media up (10,653 files, 6.2 GB today). Not yet tried against a real bucket.
+- [ ] Create the R2 bucket and API token (Cloudflare account), add the `R2_*` settings, run `npm run media:copy-to-cloud -- --apply`, then switch to `MEDIA_STORAGE=r2` and check the app.
+- [x] 2026-12-19: the tools to move the existing archive are built (`db:copy-to-postgres`, `media:copy-to-cloud`). Running them waits on the hosted database and bucket (see "Next: get it online").
 
 **Work that runs in the background**
 - [ ] Move media fetching and AI descriptions out of the web server into a worker with a job queue, so they keep running when no one has the page open and survive restarts. Today they run inside the web server process.
@@ -78,7 +111,7 @@ A hosted web app: people sign up in the browser and their archive, media and AI 
 - [ ] Hosting and deployment: web app, worker, database and storage. Secrets in the host's settings, not files.
 - [ ] Backups, error tracking, basic monitoring, and abuse limits (sign-ups, uploads, request rates).
 - [ ] A demo for visitors who haven't imported anything, built only from openly licensed images (never real users' posts).
-- [ ] Update `CLAUDE.md` and the docs: the app stops being single-user and local-only.
+- [ ] Update `CLAUDE.md` and the docs: the app stops being single-user and local-only. Started 2026-12-19 (storage and persistence lines, `docs/persistence.md`, README sections for accounts, Postgres and R2); the product-context section still describes a single-user tool.
 
 ## Later (design direction, don't start yet)
 

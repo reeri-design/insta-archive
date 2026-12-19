@@ -34,7 +34,14 @@ export function SiteNav() {
     <header className="site-nav">
       <HomeLink />
       <NavSearch onSearchPage={pathname === SEARCH_PATH} />
-      {pathname === "/" && <ShuffleButton />}
+      {pathname === "/" && (
+        <div className="nav-end">
+          <Link href="/account" className="nav-pill nav-setup">
+            Account
+          </Link>
+          <ShuffleButton />
+        </div>
+      )}
     </header>
   );
 }

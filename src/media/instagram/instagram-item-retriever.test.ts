@@ -2,13 +2,12 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, test } from "node:test";
 import type { ArchiveItemId, UserId } from "../../domain/archive-item.ts";
 import { ingestInstagramExport } from "../../ingestion/instagram/ingest-export.ts";
 import { readExportDirectory } from "../../ingestion/instagram/read-export-directory.ts";
-import { openDatabase } from "../../persistence/sqlite/database.ts";
-import { SqliteArchiveRepository } from "../../persistence/sqlite/sqlite-archive-repository.ts";
+import type { ArchiveRepository } from "../../persistence/archive-repository.ts";
+import { openTestDatabase } from "../../persistence/test-database.ts";
 import { LocalMediaStorage } from "../local-media-storage.ts";
 import { MediaRetrievalJob } from "../media-retrieval-job.ts";
 import { embedUrlFor, type Fetch } from "./instagram-image-spike-adapter.ts";
@@ -48,19 +47,16 @@ const bytes = (type: string, label: string, status = 200) => () =>
 const noFrames: ReelFrameExtractor = { representativeFrames: async () => { throw new Error("not expected"); } };
 
 let dir: string;
-let db: DatabaseSync;
-let repo: SqliteArchiveRepository;
+let repo: ArchiveRepository;
 let clock: string;
 
 beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), "insta-archive-dispatch-"));
-  db = openDatabase(join(dir, "test.sqlite"));
-  repo = new SqliteArchiveRepository(db);
+  repo = (await openTestDatabase()).archive;
   clock = "2026-10-03T10:00:00.000Z";
   await ingestInstagramExport(repo, readExportDirectory(FIXTURES).files, { ownerId: OWNER, importedAt: clock });
 });
 afterEach(() => {
-  db.close();
   rmSync(dir, { recursive: true, force: true });
 });
 

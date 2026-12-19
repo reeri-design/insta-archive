@@ -2,13 +2,12 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, test } from "node:test";
 import type { ArchiveItemId, UserId } from "../../domain/archive-item.ts";
 import { ingestInstagramExport } from "../../ingestion/instagram/ingest-export.ts";
 import { readExportDirectory } from "../../ingestion/instagram/read-export-directory.ts";
-import { openDatabase } from "../../persistence/sqlite/database.ts";
-import { SqliteArchiveRepository } from "../../persistence/sqlite/sqlite-archive-repository.ts";
+import type { ArchiveRepository } from "../../persistence/archive-repository.ts";
+import { openTestDatabase } from "../../persistence/test-database.ts";
 import { LocalMediaStorage } from "../local-media-storage.ts";
 import type { MediaSourceAdapter } from "../media-source-adapter.ts";
 import { embedUrlFor, type Fetch } from "./instagram-image-spike-adapter.ts";
@@ -152,21 +151,18 @@ class FakeExtractor implements ReelFrameExtractor {
 describe("Reel media strategy", () => {
   let dir: string;
   let tempRoot: string;
-  let db: DatabaseSync;
-  let repo: SqliteArchiveRepository;
+  let repo: ArchiveRepository;
   let storage: LocalMediaStorage;
 
   beforeEach(async () => {
     dir = mkdtempSync(join(tmpdir(), "insta-archive-reel-media-"));
     tempRoot = join(dir, "tmp");
     mkdirSync(tempRoot);
-    db = openDatabase(join(dir, "test.sqlite"));
-    repo = new SqliteArchiveRepository(db);
+    repo = (await openTestDatabase()).archive;
     storage = new LocalMediaStorage(join(dir, "media"));
     await ingestInstagramExport(repo, readExportDirectory(FIXTURES).files, { ownerId: OWNER, importedAt: "2026-10-02T00:00:00.000Z" });
   });
   afterEach(() => {
-    db.close();
     rmSync(dir, { recursive: true, force: true });
   });
 

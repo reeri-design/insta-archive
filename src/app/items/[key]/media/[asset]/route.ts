@@ -1,6 +1,7 @@
 import { parseByteRange } from "../../../../../archive-view/byte-range.ts";
-import { readItemMedia } from "../../../../../archive-view/archive-view.ts";
-import { archiveRepository, mediaStorage, OWNER_ID } from "../../../../archive-server.ts";
+import { findItemMedia, readItemMedia } from "../../../../../archive-view/archive-view.ts";
+import { archiveRepository, mediaStorage } from "../../../../archive-server.ts";
+import { ownerForRequest } from "../../../../auth.ts";
 
 /**
  * Open-ended range requests ("bytes=0-", which browsers send for video) get at
@@ -13,7 +14,23 @@ const MAX_OPEN_ENDED_RANGE_BYTES = 1024 * 1024;
 /** Serves one stored media asset of an item, with byte ranges for video. */
 export async function GET(request: Request, { params }: RouteContext<"/items/[key]/media/[asset]">) {
   const { key, asset } = await params;
-  const media = await readItemMedia(archiveRepository(), mediaStorage(), OWNER_ID, key, asset);
+  const owner = await ownerForRequest();
+  if (!owner) return new Response("Sign in first", { status: 401 });
+  const storage = mediaStorage();
+
+  // Cloud storage: once the item is known to be this person's, the browser fetches it straight
+  // from storage with a short-lived signed link (byte ranges for video included).
+  if (storage.signedUrl) {
+    const found = await findItemMedia(archiveRepository(), owner, key, asset);
+    if (!found) return new Response("Not found", { status: 404 });
+    return new Response(null, {
+      status: 302,
+      // The link stays the same for an hour (see R2MediaStorage.signedUrl), so the redirect may be reused a while.
+      headers: { Location: storage.signedUrl(found.storageKey), "Cache-Control": "private, max-age=3000", Vary: "Cookie" },
+    });
+  }
+
+  const media = await readItemMedia(archiveRepository(), storage, owner, key, asset);
   if (!media) return new Response("Not found", { status: 404 });
 
   const size = media.bytes.byteLength;
@@ -22,6 +39,8 @@ export async function GET(request: Request, { params }: RouteContext<"/items/[ke
     "Accept-Ranges": "bytes",
     // Stored originals are never overwritten.
     "Cache-Control": "private, max-age=31536000, immutable",
+    // Cached per signed-in person: after a sign-out, the next person in this browser can't reuse the copy.
+    Vary: "Cookie",
   };
   const range = parseByteRange(request.headers.get("range"), size, { maxOpenEndedBytes: MAX_OPEN_ENDED_RANGE_BYTES });
   if (range === "unsatisfiable") {

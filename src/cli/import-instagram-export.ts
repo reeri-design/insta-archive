@@ -13,8 +13,7 @@ import {
   ingestInstagramExport,
 } from "../ingestion/instagram/ingest-export.ts";
 import { readExportDirectory } from "../ingestion/instagram/read-export-directory.ts";
-import { databasePathFromEnv, openDatabase } from "../persistence/sqlite/database.ts";
-import { SqliteArchiveRepository } from "../persistence/sqlite/sqlite-archive-repository.ts";
+import { openArchiveRepository } from "../persistence/open-archive-repository.ts";
 
 const USAGE = `Usage: npm run import:instagram -- <export-dir> [options]
 
@@ -26,7 +25,7 @@ Options:
   --owner-sender-name <name>   A sender_name that is also the owner, e.g. your
                                other Instagram account. Repeatable.
   --export-id <id>             Label stored on each record's export location.
-  --database <path>            SQLite file (default: DATABASE_PATH).
+  --database <path>            SQLite file (default: Postgres if DATABASE_URL is set, else DATABASE_PATH).
   -h, --help`;
 
 async function main(): Promise<number> {
@@ -46,17 +45,16 @@ async function main(): Promise<number> {
     return values.help ? 0 : 1;
   }
 
-  const databasePath = values.database ? resolve(values.database) : databasePathFromEnv();
   const directory = readExportDirectory(resolve(exportDir));
   if (directory.files.length === 0) {
     console.error(`No Liked, Saved or Messages JSON files found under ${resolve(exportDir)}`);
     return 1;
   }
 
-  const db = openDatabase(databasePath);
+  const archive = await openArchiveRepository(values.database ? { databasePath: values.database } : {});
   try {
     const summary = await ingestInstagramExport(
-      new SqliteArchiveRepository(db),
+      archive.repository,
       directory.files,
       {
         ownerId: values["owner-id"] as UserId,
@@ -66,11 +64,11 @@ async function main(): Promise<number> {
       },
       directory.unreadableFiles,
     );
-    console.log(`Imported ${resolve(exportDir)}\nDatabase: ${databasePath}\n`);
+    console.log(`Imported ${resolve(exportDir)}\nDatabase: ${archive.description}\n`);
     console.log(formatIngestionSummary(summary));
     return 0;
   } finally {
-    db.close();
+    await archive.close();
   }
 }
 

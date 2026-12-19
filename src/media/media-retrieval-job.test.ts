@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, test } from "node:test";
 import type { ArchiveItemId, SourceRecordId, UserId } from "../domain/archive-item.ts";
 import {
@@ -13,8 +12,8 @@ import {
 } from "../domain/media-retrieval.ts";
 import { ingestInstagramExport } from "../ingestion/instagram/ingest-export.ts";
 import { readExportDirectory } from "../ingestion/instagram/read-export-directory.ts";
-import { openDatabase } from "../persistence/sqlite/database.ts";
-import { SqliteArchiveRepository } from "../persistence/sqlite/sqlite-archive-repository.ts";
+import type { ArchiveRepository } from "../persistence/archive-repository.ts";
+import { openTestDatabase } from "../persistence/test-database.ts";
 import { MediaRetrievalJob, type MediaRetrievalJobItemRetriever } from "./media-retrieval-job.ts";
 
 const FIXTURES = join(import.meta.dirname, "../importers/instagram/__fixtures__");
@@ -35,9 +34,9 @@ const FAILURES: Record<Exclude<Behaviour, "stored" | "throw">, RetrievalFailure>
 class ScriptedRetriever implements MediaRetrievalJobItemRetriever {
   calls: ArchiveItemId[] = [];
   behaviour = new Map<ArchiveItemId, Behaviour>();
-  private readonly repo: SqliteArchiveRepository;
+  private readonly repo: ArchiveRepository;
   private readonly now: () => string;
-  constructor(repo: SqliteArchiveRepository, now: () => string) {
+  constructor(repo: ArchiveRepository, now: () => string) {
     this.repo = repo;
     this.now = now;
   }
@@ -55,23 +54,20 @@ class ScriptedRetriever implements MediaRetrievalJobItemRetriever {
 }
 
 let dir: string;
-let db: DatabaseSync;
-let repo: SqliteArchiveRepository;
+let repo: ArchiveRepository;
 let clock: string;
 let retriever: ScriptedRetriever;
 let sleeps: number[];
 
 beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), "insta-archive-job-"));
-  db = openDatabase(join(dir, "test.sqlite"));
-  repo = new SqliteArchiveRepository(db);
+  repo = (await openTestDatabase()).archive;
   clock = "2026-10-03T10:00:00.000Z";
   retriever = new ScriptedRetriever(repo, () => clock);
   sleeps = [];
   await ingestInstagramExport(repo, readExportDirectory(FIXTURES).files, { ownerId: OWNER, importedAt: clock });
 });
 afterEach(() => {
-  db.close();
   rmSync(dir, { recursive: true, force: true });
 });
 

@@ -15,6 +15,11 @@ export interface MediaStorage {
   put(key: string, bytes: Uint8Array): Promise<StoredMedia>;
   has(key: string): Promise<boolean>;
   read(key: string): Promise<Uint8Array>;
+  /**
+   * Optional: a link a browser can GET the object from directly, valid for a
+   * while (cloud storage). Storage without it is served through the app.
+   */
+  signedUrl?(key: string): string;
 }
 
 export type StoredMedia = {
@@ -51,6 +56,12 @@ export function storageKeyFor(
   const item = sha256(itemId).slice(0, 32);
   const asset = sha256(assetId).slice(0, 32);
   return `${item.slice(0, 2)}/${item}/${asset}${EXTENSIONS[mimeType] ?? ".bin"}`;
+}
+
+/** The media type a storage key's extension stands for (see storageKeyFor). */
+export function mimeTypeForKey(key: string): string {
+  const extension = key.slice(key.lastIndexOf("."));
+  return Object.entries(EXTENSIONS).find(([, ext]) => ext === extension)?.[0] ?? "application/octet-stream";
 }
 
 export function sha256(data: string | Uint8Array): string {

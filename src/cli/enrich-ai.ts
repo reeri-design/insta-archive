@@ -6,7 +6,6 @@
  */
 import { randomUUID } from "node:crypto";
 import { hostname } from "node:os";
-import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import type { UserId } from "../domain/archive-item.ts";
 import { MAIN_ARCHIVE_SOURCES } from "../domain/archive-scope.ts";
@@ -14,9 +13,8 @@ import { aiEnrichmentLeaseMsFromEnv, runEnrichmentBatch, selectItemsForEnrichmen
 import { AiEnrichmentService, type EnrichmentResult } from "../ai/enrichment-service.ts";
 import { createOrganizationProvider } from "../ai/providers/index.ts";
 import { FfmpegFrameExtractor } from "../media/instagram/ffmpeg-frame-extractor.ts";
-import { LocalMediaStorage, mediaStorageDirFromEnv } from "../media/local-media-storage.ts";
-import { databasePathFromEnv, openDatabase } from "../persistence/sqlite/database.ts";
-import { SqliteArchiveRepository } from "../persistence/sqlite/sqlite-archive-repository.ts";
+import { mediaStorageFromEnv } from "../media/media-storage-from-env.ts";
+import { openArchiveRepository } from "../persistence/open-archive-repository.ts";
 
 const USAGE = `Usage: npm run enrich:ai -- --limit <n> [options]
 
@@ -29,7 +27,7 @@ const USAGE = `Usage: npm run enrich:ai -- --limit <n> [options]
   --dry-run            Show which items would be enriched; no AI calls.
   --delay-ms <ms>      Pause between items (default 1000).
   --owner-id <id>      Archive owner (default "local").
-  --database <path>    SQLite file (default: DATABASE_PATH).
+  --database <path>    SQLite file (default: Postgres if DATABASE_URL is set, else DATABASE_PATH).
   -h, --help
 
 The AI provider and model come from AI_PROVIDER / AI_MODEL (see docs/ai-enrichment.md).
@@ -65,9 +63,9 @@ async function main(): Promise<number> {
     return values.help ? 0 : 1;
   }
 
-  const db = openDatabase(values.database ? resolve(values.database) : databasePathFromEnv());
+  const archive = await openArchiveRepository(values.database ? { databasePath: values.database } : {});
   try {
-    const repository = new SqliteArchiveRepository(db);
+    const repository = archive.repository;
     const ownerId = values["owner-id"] as UserId;
 
     if (values["dry-run"]) {
@@ -92,7 +90,7 @@ async function main(): Promise<number> {
     const provider = createOrganizationProvider();
     const service = new AiEnrichmentService({
       repository,
-      storage: new LocalMediaStorage(mediaStorageDirFromEnv()),
+      storage: mediaStorageFromEnv(),
       provider,
       frameExtractor: new FfmpegFrameExtractor(),
     });
@@ -129,7 +127,7 @@ async function main(): Promise<number> {
     );
     return 0;
   } finally {
-    db.close();
+    await archive.close();
   }
 }
 

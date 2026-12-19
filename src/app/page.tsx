@@ -4,7 +4,8 @@ import { getArchiveCard, hasMedia, listArchiveCards } from "../archive-view/arch
 import { FOCUS_PARAM } from "../library/focus-param.ts";
 import { libraryItemOf } from "../library/library-item.ts";
 import { QUERY_PARAM, searchHref } from "../library/search-url.ts";
-import { archiveRepository, OWNER_ID } from "./archive-server.ts";
+import { archiveRepository } from "./archive-server.ts";
+import { requireOwner } from "./auth.ts";
 import { LibraryBrowse } from "./library-browse.tsx";
 
 /**
@@ -26,12 +27,13 @@ export default async function LibraryPage({ searchParams }: PageProps<"/">) {
   if (query) redirect(searchHref(query));
 
   // Shuffle (from the nav) swaps in its own selection on the client, in place (library-browse.tsx).
-  const { cards: all } = await listArchiveCards(archiveRepository(), OWNER_ID, { pageSize: CANVAS_ITEM_LIMIT });
+  const owner = await requireOwner();
+  const { cards: all } = await listArchiveCards(archiveRepository(), owner, { pageSize: CANVAS_ITEM_LIMIT });
   const cards = all.filter(hasMedia);
   // A deep link may focus an item that is not among these.
   const focusKey = first(params[FOCUS_PARAM]);
   const extra =
-    focusKey && !all.some((c) => c.key === focusKey) ? await getArchiveCard(archiveRepository(), OWNER_ID, focusKey) : undefined;
+    focusKey && !all.some((c) => c.key === focusKey) ? await getArchiveCard(archiveRepository(), owner, focusKey) : undefined;
   const items = [...cards, ...(extra && hasMedia(extra) ? [extra] : [])].map(libraryItemOf);
 
   return (

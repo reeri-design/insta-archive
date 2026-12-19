@@ -2,15 +2,14 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, test } from "node:test";
 import type { AiOrganization, AiOrganizationId, ArchiveItemId, MediaAsset, MediaAssetId, UserId } from "../domain/archive-item.ts";
 import { ingestInstagramExport } from "../ingestion/instagram/ingest-export.ts";
 import { readExportDirectory } from "../ingestion/instagram/read-export-directory.ts";
 import { LocalMediaStorage } from "../media/local-media-storage.ts";
 import { storageKeyFor } from "../media/media-storage.ts";
-import { openDatabase } from "../persistence/sqlite/database.ts";
-import { SqliteArchiveRepository } from "../persistence/sqlite/sqlite-archive-repository.ts";
+import type { ArchiveRepository } from "../persistence/archive-repository.ts";
+import { openTestDatabase, type TestDatabase } from "../persistence/test-database.ts";
 import {
   getArchiveCard,
   getItemDetail,
@@ -48,19 +47,18 @@ const SUGGESTION: AiOrganization = {
 };
 
 let dir: string;
-let db: DatabaseSync;
-let repo: SqliteArchiveRepository;
+let db: TestDatabase;
+let repo: ArchiveRepository;
 let storage: LocalMediaStorage;
 
 beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), "insta-archive-view-"));
-  db = openDatabase(join(dir, "test.sqlite"));
-  repo = new SqliteArchiveRepository(db);
+  db = await openTestDatabase();
+  repo = db.archive;
   storage = new LocalMediaStorage(join(dir, "media"));
   await ingestInstagramExport(repo, readExportDirectory(FIXTURES).files, { ownerId: OWNER, importedAt: T0 });
 });
 afterEach(() => {
-  db.close();
   rmSync(dir, { recursive: true, force: true });
 });
 
@@ -75,8 +73,8 @@ async function storeSlide(position: number, text: string, status: "stored" | "fa
   await storage.put(key, new TextEncoder().encode(text));
   await repo.saveMediaAssets([{ ...base, retrieval: { status: "stored", storageKey: key, mimeType: "image/jpeg", retrievedAt: T0 } }]);
 }
-const curatedRows = () => db.prepare("SELECT * FROM curated_organizations").all();
-const aiRows = () => db.prepare("SELECT * FROM ai_organizations ORDER BY id").all();
+const curatedRows = () => db.rows("SELECT * FROM curated_organizations");
+const aiRows = () => db.rows("SELECT * FROM ai_organizations ORDER BY id");
 
 describe("routes", () => {
   test("item keys round-trip for shortcodes and URL identities, and reject anything else", () => {
@@ -174,6 +172,20 @@ describe("shuffle", () => {
       assert.equal(one.length, 1); // never an empty pick when the first in line has no media
       assert.ok(hasMedia(one[0]!));
     }
+  });
+});
+
+describe("one person's archive is closed to everyone else", () => {
+  test("another owner can't list, search, open, review or fetch media of the item", async () => {
+    await storeSlide(0, "slide 0");
+    assert.ok(await getItemDetail(repo, OWNER, "CarouBBB222"));
+    assert.equal(await getItemDetail(repo, OTHER, "CarouBBB222"), undefined);
+    assert.equal(await getArchiveCard(repo, OTHER, "CarouBBB222"), undefined);
+    assert.deepEqual((await listArchiveCards(repo, OTHER, { pageSize: 50 })).cards, []);
+    assert.deepEqual((await searchArchiveCards(repo, OTHER, "embroidery")).cards, []);
+    assert.deepEqual(await listShuffledArchiveCards(repo, OTHER, { withMedia: true }), []);
+    assert.equal(await readItemMedia(repo, storage, OTHER, "CarouBBB222", "media:0"), undefined);
+    await assert.rejects(saveItemReview(repo, OTHER, "CarouBBB222", reviewInputFrom(undefined), T1), /No archive item/);
   });
 });
 
@@ -359,7 +371,7 @@ describe("review", () => {
 
   test("saving a review stores the CuratedOrganization and never changes the AI suggestion", async () => {
     await repo.appendAiOrganization(SUGGESTION);
-    const before = aiRows();
+    const before = await aiRows();
 
     const curated = await saveItemReview(repo, OWNER, "CarouBBB222", {
       ...reviewInputFrom(SUGGESTION.fields),
@@ -377,19 +389,19 @@ describe("review", () => {
     });
     const detail = await getItemDetail(repo, OWNER, "CarouBBB222");
     assert.deepEqual([detail?.reviewStatus, detail?.aggregate.curated], ["reviewed", curated]);
-    assert.deepEqual(aiRows(), before); // the suggestion is untouched
+    assert.deepEqual(await aiRows(), before); // the suggestion is untouched
 
     // Saving again replaces the single curated organization.
     await saveItemReview(repo, OWNER, "CarouBBB222", reviewInputFrom(SUGGESTION.fields), T1);
-    assert.equal(curatedRows().length, 1);
+    assert.equal((await curatedRows()).length, 1);
     assert.deepEqual((await getItemDetail(repo, OWNER, "CarouBBB222"))?.aggregate.curated?.fields, SUGGESTION.fields);
-    assert.deepEqual(aiRows(), before);
+    assert.deepEqual(await aiRows(), before);
   });
 
   test("an item without a suggestion can be reviewed; another owner's item cannot", async () => {
     const curated = await saveItemReview(repo, OWNER, "ReelAAA111", { type: "reference", category: "", tags: "clay", summary: "", usefulFor: "" }, T1);
     assert.deepEqual(curated.fieldOrigins, { type: "human_added", tags: "human_added" });
     await assert.rejects(saveItemReview(repo, OTHER, "ReelAAA111", reviewInputFrom(undefined), T1), /No archive item/);
-    assert.equal(curatedRows().length, 1);
+    assert.equal((await curatedRows()).length, 1);
   });
 });

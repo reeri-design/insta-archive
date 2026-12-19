@@ -33,6 +33,16 @@ npm run build
 
 The `dev`, `start`, `dev:demo` and `start:demo` scripts listen on `127.0.0.1` only, so other devices on your Wi-Fi can't open your archive. To reach it from another device on purpose, run `npx next start -H 0.0.0.0` yourself.
 
+## Accounts
+
+The web app needs you to sign in. Sign-in is by email link (no passwords) and invite-only.
+
+- **First time:** put your email in `.env.local` as `ADMIN_EMAIL`, and `SIGN_IN_LINK_DELIVERY=show`. Open the app, enter that email, and the sign-in link appears on the page (nothing can be emailed yet). The admin account owns the archive imported before accounts existed (owner `local`), so the CLIs' default `--owner-id local` still means your archive.
+- **Inviting someone:** Account → New invite link. Each link works once, for one person, for 14 days, and gives them their own separate, empty archive.
+- **Google:** with `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` set (an OAuth "Web application" client whose redirect URI is `<app>/sign-in/google/callback`), sign-in also offers "Continue with Google", with the same invite rules.
+- **Sessions** last 30 days. Only hashes of sign-in links, sessions and invites are stored.
+- The demo archive (`dev:demo`, `start:demo`) has no accounts.
+
 ## Personal and demo archives
 
 The app works on one of two archives, chosen by `ARCHIVE_DATA_SOURCE` (`src/config/data-source.ts`):
@@ -88,6 +98,27 @@ Editing works in the demo as in the personal archive: a review is saved to the d
 1. Stop the demo server (`dev:demo` / `start:demo`): it keeps the demo database open.
 2. `npm run demo:seed -- --reset` — deletes only the demo database and media, then seeds again.
 3. Start the demo server again.
+
+## Hosted database (Postgres)
+
+With `DATABASE_URL` set, the app and its accounts use Postgres instead of the SQLite file; the schema is created on first use. To move an existing archive there (once, into an empty database):
+
+```bash
+DATABASE_URL=postgres://… npm run db:copy-to-postgres
+```
+
+The command-line tools (import, media retrieval, AI enrichment, Reel frames, media copy) follow the same rule; `--database <file>` picks a SQLite file instead.
+
+`npm test` runs the database tests on SQLite and again on Postgres (an in-process Postgres; nothing to install). See `docs/persistence.md`.
+
+## Media in the cloud (Cloudflare R2)
+
+Media is stored in the local folder (`MEDIA_STORAGE_DIR`) unless `MEDIA_STORAGE=r2` and the `R2_*` settings are set (see `.env.example`). Then everything that stores or reads media uses the R2 bucket, and the app sends browsers to short-lived signed links instead of serving the files itself. To move an existing archive, copy its media up first (safe to repeat; nothing in the bucket is overwritten):
+
+```bash
+npm run media:copy-to-cloud              # how much would be copied
+npm run media:copy-to-cloud -- --apply   # copy it
+```
 
 ## Importing an Instagram export
 

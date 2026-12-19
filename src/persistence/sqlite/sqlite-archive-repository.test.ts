@@ -18,10 +18,10 @@ import type {
 } from "../../domain/archive-item.ts";
 import { importInstagramExport } from "../../importers/instagram/import-export.ts";
 import { isInMainArchive, MAIN_ARCHIVE_SOURCES } from "../../domain/archive-scope.ts";
-import { ArchiveIdentityConflictError, PersistenceIntegrityError } from "../archive-repository.ts";
+import { ArchiveIdentityConflictError, PersistenceIntegrityError, type ArchiveRepository } from "../archive-repository.ts";
+import { ON_POSTGRES, openTestDatabase, type TestDatabase } from "../test-database.ts";
 import { databasePathFromEnv, migrate, openDatabase } from "./database.ts";
 import { MIGRATIONS } from "./migrations.ts";
-import { SqliteArchiveRepository } from "./sqlite-archive-repository.ts";
 
 const OWNER = "owner-1" as UserId;
 const OTHER_OWNER = "owner-2" as UserId;
@@ -73,13 +73,19 @@ function makeSuggestion(id: string, itemId: ArchiveItemId, createdAt: string): A
   };
 }
 
-let db: DatabaseSync;
-let repo: SqliteArchiveRepository;
+let t: TestDatabase;
+let repo: ArchiveRepository;
 
-beforeEach(() => {
-  db = openDatabase(":memory:");
-  repo = new SqliteArchiveRepository(db);
+beforeEach(async () => {
+  t = await openTestDatabase();
+  repo = t.archive;
 });
+
+/** How the two databases word constraint failures. */
+const UNIQUE = /UNIQUE constraint failed|duplicate key value/;
+const FOREIGN_KEY = /FOREIGN KEY constraint failed|violates foreign key constraint/;
+const CHECK = /CHECK constraint failed|violates check constraint/;
+const count = async (table: string) => (await t.rows<{ n: number }>(`SELECT CAST(count(*) AS INTEGER) AS n FROM ${table}`))[0]!.n;
 
 /** Item + one source, the minimum valid aggregate. */
 async function seedItem(item = makeItem()): Promise<ArchiveItem> {
@@ -141,7 +147,7 @@ describe("archive items", () => {
       repo.saveOriginalMetadata(a.id, {
         caption: { value: "x", provenance: { from: "export", sourceRecordId: `${b.id}:src:1` as SourceRecordId } },
       }),
-      /FOREIGN KEY constraint failed/,
+      FOREIGN_KEY,
     );
   });
 
@@ -257,8 +263,7 @@ describe("identity", () => {
       repo.saveArchiveItem(makeItem({ id: "owner-1:another-id" as ArchiveItemId })),
       ArchiveIdentityConflictError,
     );
-    const count = db.prepare("SELECT COUNT(*) AS n FROM archive_items").get() as { n: number };
-    assert.equal(count.n, 1);
+    assert.equal(await count("archive_items"), 1);
   });
 
   test("an existing item id cannot be re-pointed at another identity", async () => {
@@ -332,7 +337,7 @@ describe("source records", () => {
   test("a source for a missing item is rejected", async () => {
     await assert.rejects(
       repo.addSourceRecords([makeSource("s1", "nope" as ArchiveItemId)]),
-      /FOREIGN KEY constraint failed/,
+      FOREIGN_KEY,
     );
   });
 
@@ -405,20 +410,22 @@ describe("media assets", () => {
       id: id as MediaAssetId, archiveItemId: item.id, mediaType: "image", role: "content", position, retrieval: { status: "pending" },
     });
     await repo.saveMediaAssets([content("a", 0)]);
-    await assert.rejects(repo.saveMediaAssets([content("b", 0)]), /UNIQUE constraint failed/);
-    assert.throws(
-      () => db.prepare(
+    await assert.rejects(repo.saveMediaAssets([content("b", 0)]), UNIQUE);
+    await assert.rejects(
+      t.run(
         `INSERT INTO media_assets (id, archive_item_id, role, media_type, retrieval_status, retrieval_json)
          VALUES ('c', ?, 'content', 'image', 'pending', '{"status":"pending"}')`,
-      ).run(item.id),
-      /CHECK constraint failed/,
+        item.id,
+      ),
+      CHECK,
     );
-    assert.throws(
-      () => db.prepare(
+    await assert.rejects(
+      t.run(
         `INSERT INTO media_assets (id, archive_item_id, role, media_type, position, retrieval_status, retrieval_json)
          VALUES ('d', ?, 'content', 'image', 5, 'stored', '{"status":"pending"}')`,
-      ).run(item.id),
-      /CHECK constraint failed/,
+        item.id,
+      ),
+      CHECK,
     );
   });
 });
@@ -454,13 +461,13 @@ describe("derived frames", () => {
     assert.deepEqual((await repo.getArchiveItemAggregate(item.id))?.media, [video, linked]);
 
     // The link is still checked: it must name an existing video of the same item.
-    await assert.rejects(repo.saveMediaAssets([frame(item.id, 9, "missing-video")]), /FOREIGN KEY constraint failed/);
+    await assert.rejects(repo.saveMediaAssets([frame(item.id, 9, "missing-video")]), FOREIGN_KEY);
     // Frames still need a timestamp and still cannot take a position.
     for (const sql of [
       "INSERT INTO media_assets (id, archive_item_id, role, media_type, retrieval_status, retrieval_json) VALUES ('f1', ?, 'derived_frame', 'image', 'pending', '{\"status\":\"pending\"}')",
       "INSERT INTO media_assets (id, archive_item_id, role, media_type, position, frame_time_ms, retrieval_status, retrieval_json) VALUES ('f2', ?, 'derived_frame', 'image', 0, 0, 'pending', '{\"status\":\"pending\"}')",
     ]) {
-      assert.throws(() => db.prepare(sql).run(item.id), /CHECK constraint failed/);
+      await assert.rejects(t.run(sql, item.id), CHECK);
     }
   });
 });
@@ -475,10 +482,7 @@ describe("AI organization", () => {
 
     assert.deepEqual((await repo.getArchiveItemAggregate(item.id))?.aiSuggestions, [first, second]);
     await assert.rejects(repo.appendAiOrganization(first), PersistenceIntegrityError);
-    assert.throws(
-      () => db.prepare("UPDATE ai_organizations SET confidence = 0.1 WHERE id = 'ai-1'").run(),
-      /immutable/,
-    );
+    await assert.rejects(t.run("UPDATE ai_organizations SET confidence = 0.1 WHERE id = 'ai-1'"), /immutable/);
   });
 
   test("AI output is stored apart from original metadata", async () => {
@@ -510,8 +514,7 @@ describe("curated organization", () => {
     };
     await repo.saveCuratedOrganization(edited);
 
-    const count = db.prepare("SELECT COUNT(*) AS n FROM curated_organizations").get() as { n: number };
-    assert.equal(count.n, 1);
+    assert.equal(await count("curated_organizations"), 1);
     assert.deepEqual((await repo.getArchiveItemAggregate(item.id))?.curated, edited);
   });
 
@@ -529,7 +532,7 @@ describe("curated organization", () => {
         reviewedBy: OWNER,
         reviewedAt: T0,
       }),
-      /FOREIGN KEY constraint failed/,
+      FOREIGN_KEY,
     );
   });
 });
@@ -578,7 +581,27 @@ describe("aggregate", () => {
   });
 });
 
-describe("database", () => {
+describe("cover images", () => {
+  test("a cover image asset round-trips through the repository", async () => {
+    const itemId = "owner-1:shortcode:ReelAAA111" as ArchiveItemId;
+    await repo.saveArchiveItem(makeItem());
+    await repo.addSourceRecords([makeSource("cover-src", itemId)]);
+    const cover: MediaAsset = {
+      id: `${itemId}:cover` as MediaAssetId, archiveItemId: itemId, mediaType: "image", role: "cover",
+      retrieval: { status: "stored", storageKey: "k/cover.jpg", mimeType: "image/jpeg", retrievedAt: T0, width: 640, height: 1136 },
+    };
+    const withheld: MediaAsset = {
+      id: `${itemId}:media:0` as MediaAssetId, archiveItemId: itemId, mediaType: "video", role: "content", position: 0,
+      retrieval: { status: "unavailable", checkedAt: T0, reason: "restricted", detail: "Embed page has no video URL" },
+    };
+    await repo.saveMediaAssets([cover, withheld]);
+    const media = (await repo.getArchiveItemAggregate(itemId))?.media ?? [];
+    assert.deepEqual([...media].sort((a, b) => a.id.localeCompare(b.id)), [cover, withheld]);
+  });
+});
+
+// About SQLite itself (its migrations and settings); Postgres has its own (postgres/database.test.ts).
+describe("database (SQLite)", { skip: ON_POSTGRES }, () => {
   test("migrations run once on a file database and are recorded in user_version", () => {
     const dir = mkdtempSync(join(tmpdir(), "insta-archive-test-"));
     try {
@@ -634,22 +657,6 @@ describe("database", () => {
     v3.close();
   });
 
-  test("a cover image asset round-trips through the repository", async () => {
-    const itemId = "owner-1:shortcode:ReelAAA111" as ArchiveItemId;
-    await repo.saveArchiveItem(makeItem());
-    await repo.addSourceRecords([makeSource("cover-src", itemId)]);
-    const cover: MediaAsset = {
-      id: `${itemId}:cover` as MediaAssetId, archiveItemId: itemId, mediaType: "image", role: "cover",
-      retrieval: { status: "stored", storageKey: "k/cover.jpg", mimeType: "image/jpeg", retrievedAt: T0, width: 640, height: 1136 },
-    };
-    const withheld: MediaAsset = {
-      id: `${itemId}:media:0` as MediaAssetId, archiveItemId: itemId, mediaType: "video", role: "content", position: 0,
-      retrieval: { status: "unavailable", checkedAt: T0, reason: "restricted", detail: "Embed page has no video URL" },
-    };
-    await repo.saveMediaAssets([cover, withheld]);
-    const media = (await repo.getArchiveItemAggregate(itemId))?.media ?? [];
-    assert.deepEqual([...media].sort((a, b) => a.id.localeCompare(b.id)), [cover, withheld]);
-  });
 
   test("migration 3 keeps existing media and lets frames exist without a video", () => {
     // A database at version 2 (before the change) with a video and a linked frame.
@@ -675,7 +682,7 @@ describe("database", () => {
     v2.prepare("INSERT INTO media_assets VALUES ('g', 'i1', 'derived_frame', 'image', NULL, NULL, 0, 'stored', ?)").run(stored("g.jpg"));
     assert.throws(
       () => v2.prepare("INSERT INTO media_assets VALUES ('h', 'i1', 'derived_frame', 'image', NULL, 'missing', 0, 'stored', ?)").run(stored("h.jpg")),
-      /FOREIGN KEY constraint failed/,
+      FOREIGN_KEY,
     );
     assert.throws(
       () => v2.prepare("INSERT INTO media_assets VALUES ('c', 'i1', 'content', 'image', 0, NULL, NULL, 'stored', ?)").run(stored("c.jpg")),

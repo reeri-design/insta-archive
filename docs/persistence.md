@@ -1,6 +1,6 @@
 # Persistence
 
-The domain model (`src/domain/archive-item.ts`) is stored in SQLite through a storage-agnostic repository:
+The domain model (`src/domain/archive-item.ts`) is stored through storage-agnostic repositories (`ArchiveRepository`, and `AccountRepository` for accounts), each with two implementations: SQLite (your own computer; the default) and Postgres (hosted; used when `DATABASE_URL` is set). See "Postgres" at the end.
 
 ```
 src/persistence/
@@ -79,3 +79,23 @@ Relational instead: anything with its own identity, relationships or constraints
 ## Schema changes
 
 Append a new migration to `MIGRATIONS`, and never edit a released one. `openDatabase` applies the pending migrations in order, each in its own transaction, and records the version in `PRAGMA user_version`.
+
+## Postgres
+
+The hosted app uses Postgres (for example Neon) when `DATABASE_URL` is set; the demo archive always stays on SQLite.
+
+```
+src/persistence/postgres/
+  database.ts                        PgDatabase (the `pg` pool, or PGlite in tests), migratePostgres()
+  migrations.ts                      the schema (migration 1 = SQLite's schema as of its migration 9)
+  postgres-archive-repository.ts     PostgresArchiveRepository
+  postgres-account-repository.ts     PostgresAccountRepository
+  postgres-from-env.ts               DATABASE_URL → one pool per process, migrated on first use
+src/persistence/copy-sqlite-to-postgres.ts   npm run db:copy-to-postgres
+```
+
+- **Same behaviour:** the shared tests (repository, search, accounts, archive view, media retrieval and the contract tests in `repository-contract.test.ts`) run on both: `npm test` runs them on SQLite and then on Postgres (PGlite, a real Postgres inside the test process; nothing to install).
+- **Deliberate differences in the schema:** text columns use `COLLATE "C"` (byte order, as SQLite compares text); JSON stays in TEXT columns checked by casting to `jsonb`; insertion order, which SQLite keeps as `rowid`, is an explicit `seq` on `source_records` and `ai_organizations`; `ai_organizations` stays immutable through a trigger. Queries ask for `NULLS FIRST` where SQLite's ascending order puts NULLs first, and search scores in `float8` like SQLite's REAL.
+- **Migrations** are recorded in `schema_migrations` and run under an advisory lock, so several serverless instances starting at once don't collide.
+- **Search text** is stored per item in `search_documents` (both databases), built in JavaScript by `src/search/search-document.ts` so the two hold exactly the same text. A write that changes what an item is searched by drops its document; the next search rebuilds missing or outdated ones (`SEARCH_DOCUMENT_VERSION`).
+- **Moving an archive:** `DATABASE_URL=… npm run db:copy-to-postgres` copies the SQLite file into an empty Postgres database in one transaction (media files separately: `npm run media:copy-to-cloud`).

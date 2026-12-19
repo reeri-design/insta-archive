@@ -7,13 +7,12 @@
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import type { UserId } from "../domain/archive-item.ts";
-import { LocalMediaStorage, mediaStorageDirFromEnv } from "../media/local-media-storage.ts";
+import { mediaStorageFromEnv } from "../media/media-storage-from-env.ts";
 import { FfmpegFrameExtractor } from "../media/instagram/ffmpeg-frame-extractor.ts";
 import { InstagramItemRetriever } from "../media/instagram/instagram-item-retriever.ts";
 import { reelMaxRetainedVideoBytesFromEnv } from "../media/instagram/reel-media.ts";
 import { MediaRetrievalJob, type MediaRetrievalJobSummary } from "../media/media-retrieval-job.ts";
-import { databasePathFromEnv, openDatabase } from "../persistence/sqlite/database.ts";
-import { SqliteArchiveRepository } from "../persistence/sqlite/sqlite-archive-repository.ts";
+import { openArchiveRepository } from "../persistence/open-archive-repository.ts";
 
 const USAGE = `Usage: npm run retrieve:media -- --limit <n> [options]
 
@@ -21,7 +20,7 @@ const USAGE = `Usage: npm run retrieve:media -- --limit <n> [options]
   --from-priority <n>    Only requests with priority <= n (100 = owner exchange, 0 = normal).
   --delay-ms <ms>        Pause between items (default 2000).
   --owner-id <id>        Archive owner (default "local").
-  --database <path>      SQLite file (default: DATABASE_PATH).
+  --database <path>      SQLite file (default: Postgres if DATABASE_URL is set, else DATABASE_PATH).
   --temp-dir <path>      Where temporary Reel videos go (default: OS temp).
   -h, --help
 
@@ -48,15 +47,15 @@ async function main(): Promise<number> {
     return values.help ? 0 : 1;
   }
 
-  const db = openDatabase(values.database ? resolve(values.database) : databasePathFromEnv());
+  const archive = await openArchiveRepository(values.database ? { databasePath: values.database } : {});
   try {
-    const repository = new SqliteArchiveRepository(db);
+    const repository = archive.repository;
     const job = new MediaRetrievalJob({
       repository,
       delayMs,
       retriever: new InstagramItemRetriever({
         repository,
-        storage: new LocalMediaStorage(mediaStorageDirFromEnv()),
+        storage: mediaStorageFromEnv(),
         extractor: new FfmpegFrameExtractor(),
         maxRetainedVideoBytes: reelMaxRetainedVideoBytesFromEnv(),
         ...(values["temp-dir"] && { tempRoot: resolve(values["temp-dir"]) }),
@@ -70,7 +69,7 @@ async function main(): Promise<number> {
     console.log(formatSummary(summary));
     return 0;
   } finally {
-    db.close();
+    await archive.close();
   }
 }
 

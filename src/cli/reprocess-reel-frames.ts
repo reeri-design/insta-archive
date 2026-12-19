@@ -15,16 +15,15 @@ import { parseArgs } from "node:util";
 import type { UserId } from "../domain/archive-item.ts";
 import { FfmpegFrameExtractor } from "../media/instagram/ffmpeg-frame-extractor.ts";
 import { ReelFrameMigration } from "../media/instagram/reel-frame-migration.ts";
-import { LocalMediaStorage, mediaStorageDirFromEnv } from "../media/local-media-storage.ts";
-import { databasePathFromEnv, openDatabase } from "../persistence/sqlite/database.ts";
-import { SqliteArchiveRepository } from "../persistence/sqlite/sqlite-archive-repository.ts";
+import { mediaStorageFromEnv } from "../media/media-storage-from-env.ts";
+import { openArchiveRepository } from "../persistence/open-archive-repository.ts";
 
 const USAGE = `Usage: npm run reprocess:reel-frames -- [options]
 
   --apply                Re-encode (default: only list what would change).
   --limit <n>            At most n Reels in this run.
   --owner-id <id>        Archive owner (default "local").
-  --database <path>      SQLite file (default: DATABASE_PATH).
+  --database <path>      SQLite file (default: Postgres if DATABASE_URL is set, else DATABASE_PATH).
   --temp-dir <path>      Where temporary frames go (default: OS temp).
   -h, --help`;
 
@@ -44,12 +43,12 @@ async function main(): Promise<number> {
     console.log(USAGE);
     return values.help ? 0 : 1;
   }
-  const db = openDatabase(values.database ? resolve(values.database) : databasePathFromEnv());
+  const archive = await openArchiveRepository(values.database ? { databasePath: values.database } : {});
   try {
-    const repository = new SqliteArchiveRepository(db);
+    const repository = archive.repository;
     const migration = new ReelFrameMigration({
       repository,
-      storage: new LocalMediaStorage(mediaStorageDirFromEnv()),
+      storage: mediaStorageFromEnv(),
       reencoder: new FfmpegFrameExtractor(),
       ...(values["temp-dir"] && { tempRoot: resolve(values["temp-dir"]) }),
     });
@@ -77,7 +76,7 @@ async function main(): Promise<number> {
     for (const key of oldKeys) console.log(`  ${key}`);
     return 0;
   } finally {
-    db.close();
+    await archive.close();
   }
 }
 

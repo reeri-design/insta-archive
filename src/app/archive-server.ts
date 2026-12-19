@@ -1,20 +1,22 @@
 /**
- * Server-side wiring for the web app: the selected archive's repository and
- * media storage — the personal archive (DATABASE_PATH, MEDIA_STORAGE_DIR) by
- * default, or the demo one with ARCHIVE_DATA_SOURCE=demo (see
- * src/config/data-source.ts). Import only from server
- * code (pages, route handlers, server actions).
+ * Server-side wiring for the web app: the selected archive's repositories
+ * (archive and accounts) and media storage. Postgres when DATABASE_URL is set
+ * (hosted; see postgres-from-env.ts), otherwise the SQLite file of the
+ * personal archive (DATABASE_PATH) or, with ARCHIVE_DATA_SOURCE=demo, the demo
+ * one (see src/config/data-source.ts). Import only from server code (pages,
+ * route handlers, server actions).
  */
 import type { DatabaseSync } from "node:sqlite";
-import type { UserId } from "../domain/archive-item.ts";
-import { LocalMediaStorage, mediaStorageDirFromEnv } from "../media/local-media-storage.ts";
+import { mediaStorageFromEnv } from "../media/media-storage-from-env.ts";
 import type { MediaStorage } from "../media/media-storage.ts";
+import type { AccountRepository } from "../accounts/account-repository.ts";
 import type { ArchiveRepository } from "../persistence/archive-repository.ts";
+import { PostgresAccountRepository } from "../persistence/postgres/postgres-account-repository.ts";
+import { PostgresArchiveRepository } from "../persistence/postgres/postgres-archive-repository.ts";
+import { postgresUrlFromEnv, sharedPostgres } from "../persistence/postgres/postgres-from-env.ts";
 import { databasePathFromEnv, openDatabase } from "../persistence/sqlite/database.ts";
+import { SqliteAccountRepository } from "../persistence/sqlite/sqlite-account-repository.ts";
 import { SqliteArchiveRepository } from "../persistence/sqlite/sqlite-archive-repository.ts";
-
-/** The archive owner. Single user for now, same default as the CLIs. */
-export const OWNER_ID = "local" as UserId;
 
 // Only the database connection is kept on globalThis, so development reloads
 // reuse one connection. The repository and storage objects are module-scoped:
@@ -22,15 +24,26 @@ export const OWNER_ID = "local" as UserId;
 // kept instances of an older class alive, without methods added since.)
 const cache = globalThis as typeof globalThis & { archiveDatabase?: DatabaseSync };
 let repository: ArchiveRepository | undefined;
+let accounts: AccountRepository | undefined;
 let storage: MediaStorage | undefined;
 
-export function archiveRepository(): ArchiveRepository {
+/** The SQLite connection (when not on Postgres), shared by the archive and accounts. */
+function sqliteDatabase(): DatabaseSync {
   cache.archiveDatabase ??= openDatabase(databasePathFromEnv());
-  repository ??= new SqliteArchiveRepository(cache.archiveDatabase);
+  return cache.archiveDatabase;
+}
+
+export function archiveRepository(): ArchiveRepository {
+  repository ??= postgresUrlFromEnv() ? new PostgresArchiveRepository(sharedPostgres()) : new SqliteArchiveRepository(sqliteDatabase());
   return repository;
 }
 
+export function accountRepository(): AccountRepository {
+  accounts ??= postgresUrlFromEnv() ? new PostgresAccountRepository(sharedPostgres()) : new SqliteAccountRepository(sqliteDatabase());
+  return accounts;
+}
+
 export function mediaStorage(): MediaStorage {
-  storage ??= new LocalMediaStorage(mediaStorageDirFromEnv());
+  storage ??= mediaStorageFromEnv();
   return storage;
 }

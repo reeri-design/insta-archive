@@ -31,8 +31,8 @@ import/capture → AI first-pass organization → human review/edit → archive/
 ## Architecture principles
 
 - **Stack:** TypeScript + Node, Next.js (App Router) web app, strict TypeScript.
-- **Metadata storage:** SQLite to start, through Node's built-in `node:sqlite`, behind the `ArchiveRepository` interface (`src/persistence/`). See `docs/persistence.md`. Schema changes are new migrations, never edits to old ones.
-- **Media storage:** local filesystem (`MEDIA_STORAGE_DIR`) to start, behind the `MediaStorage` interface. Binaries never go in SQLite. Retrieval sources implement `MediaSourceAdapter`; see `docs/media-retrieval.md`.
+- **Metadata storage:** behind the `ArchiveRepository` and `AccountRepository` interfaces (`src/persistence/`): SQLite through Node's built-in `node:sqlite` on your own computer, Postgres (`pg`) when `DATABASE_URL` is set (hosted). Both implementations must behave the same: shared tests run on both (`npm test`). See `docs/persistence.md`. Schema changes are new migrations (in both), never edits to old ones.
+- **Media storage:** local filesystem (`MEDIA_STORAGE_DIR`), or Cloudflare R2 with `MEDIA_STORAGE=r2`, behind the `MediaStorage` interface. Binaries never go in SQLite. Retrieval sources implement `MediaSourceAdapter`; see `docs/media-retrieval.md`.
 - **AI providers must be replaceable.** All AI calls go through a provider abstraction. Claude is the first provider, but application code must not import a vendor SDK directly or depend on vendor-specific types outside the provider implementation.
 - Keep ingestion, organization (AI), review and search as separate concerns.
 - UI/design direction: `docs/design-direction.md`

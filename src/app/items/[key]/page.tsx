@@ -5,7 +5,8 @@ import { ORGANIZATION_CATEGORIES, ORGANIZATION_TYPES } from "../../../ai/organiz
 import type { FieldOrigin, OrganizationFields, SourceRecord } from "../../../domain/archive-item.ts";
 import { KIND_LABELS, libraryItemOf, titleOf } from "../../../library/library-item.ts";
 import { MEDIA_STATE_LABELS } from "../../../library/media-state-labels.ts";
-import { archiveRepository, OWNER_ID } from "../../archive-server.ts";
+import { archiveRepository } from "../../archive-server.ts";
+import { requireOwner } from "../../auth.ts";
 import { formatDate } from "../../format.ts";
 import { saveReview } from "./actions.ts";
 import { BackLink } from "./back-link.tsx";
@@ -21,9 +22,10 @@ import { EditOrganization } from "./edit-organization.tsx";
 export default async function ItemPage({ params, searchParams }: PageProps<"/items/[key]">) {
   const { key } = await params;
   const { saved, error } = await searchParams;
+  const owner = await requireOwner();
   const [detail, card] = await Promise.all([
-    getItemDetail(archiveRepository(), OWNER_ID, key),
-    getArchiveCard(archiveRepository(), OWNER_ID, key),
+    getItemDetail(archiveRepository(), owner, key),
+    getArchiveCard(archiveRepository(), owner, key),
   ]);
   if (!detail || !card) notFound();
   const item = libraryItemOf(card);

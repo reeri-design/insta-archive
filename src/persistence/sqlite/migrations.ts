@@ -292,4 +292,66 @@ export const MIGRATIONS: readonly string[] = [
            WHEN attempts = 3 THEN '+15 minutes' ELSE '+30 minutes' END)
     WHERE category = 'temporary';
   `,
+  /* 8: accounts: users, sign-in links, sessions and invites (see src/accounts/accounts.ts) */ `
+  -- A person who can sign in. Their archive is every item whose owner_id is their id. The first
+  -- admin (ADMIN_EMAIL) takes the id 'local', so the archive imported before accounts is theirs.
+  CREATE TABLE users (
+    id          TEXT PRIMARY KEY,
+    email       TEXT NOT NULL UNIQUE,  -- lower-cased
+    is_admin    INTEGER NOT NULL DEFAULT 0 CHECK (is_admin IN (0, 1)),
+    created_at  TEXT NOT NULL
+  ) STRICT;
+
+  -- One-time sign-in links. Only a hash of the token is stored; the link itself is only ever
+  -- shown or sent once. invite_hash: the invite a new person signs up with.
+  CREATE TABLE sign_in_links (
+    token_hash   TEXT PRIMARY KEY,
+    email        TEXT NOT NULL,
+    invite_hash  TEXT,
+    created_at   TEXT NOT NULL,
+    expires_at   TEXT NOT NULL,
+    used_at      TEXT,
+    CHECK (expires_at > created_at)
+  ) STRICT;
+  CREATE INDEX sign_in_links_email_created ON sign_in_links (email, created_at);
+
+  -- Signed-in browsers. The cookie holds a random token; only its hash is stored.
+  CREATE TABLE sessions (
+    token_hash  TEXT PRIMARY KEY,
+    user_id     TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    created_at  TEXT NOT NULL,
+    expires_at  TEXT NOT NULL,
+    CHECK (expires_at > created_at)
+  ) STRICT;
+  CREATE INDEX sessions_user ON sessions (user_id);
+
+  -- Single-use invites, created by an admin. Only a hash of the code is stored.
+  CREATE TABLE invites (
+    code_hash   TEXT PRIMARY KEY,
+    created_by  TEXT NOT NULL REFERENCES users (id),
+    created_at  TEXT NOT NULL,
+    expires_at  TEXT NOT NULL,
+    used_by     TEXT REFERENCES users (id),
+    used_at     TEXT,
+    CHECK (expires_at > created_at),
+    CHECK ((used_by IS NULL) = (used_at IS NULL))
+  ) STRICT;
+  CREATE INDEX invites_created_by ON invites (created_by, created_at);
+  `,
+  /* 9: stored search text (see src/search/search-document.ts) */ `
+  -- Each item's searched text, normalized in JavaScript. Dropped when what it is built from changes,
+  -- and rebuilt (with any whose version is outdated) before the next search.
+  CREATE TABLE search_documents (
+    archive_item_id  TEXT PRIMARY KEY REFERENCES archive_items (id),
+    version          INTEGER NOT NULL,
+    creator          TEXT NOT NULL,
+    caption          TEXT NOT NULL,
+    note             TEXT NOT NULL,
+    type             TEXT NOT NULL,
+    category         TEXT NOT NULL,
+    summary          TEXT NOT NULL,
+    tags             TEXT NOT NULL,
+    useful_for       TEXT NOT NULL
+  ) STRICT;
+  `,
 ];

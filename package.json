@@ -14,9 +14,12 @@
     "start": "next start -H 127.0.0.1",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "node --test \"src/**/*.test.ts\"",
+    "test": "node --test \"src/**/*.test.ts\" && npm run test:postgres",
+    "test:postgres": "TEST_DATABASE=postgres node --test src/persistence/sqlite/sqlite-archive-repository.test.ts src/persistence/sqlite/search.test.ts src/accounts/accounts.test.ts src/archive-view/archive-view.test.ts src/persistence/repository-contract.test.ts src/media/media-retrieval-job.test.ts src/media/instagram/reel-media.test.ts src/media/instagram/instagram-item-retriever.test.ts src/persistence/postgres/database.test.ts",
     "import:instagram": "node --env-file-if-exists=.env.local --disable-warning=ExperimentalWarning src/cli/import-instagram-export.ts",
     "retrieve:media": "node --env-file-if-exists=.env.local --disable-warning=ExperimentalWarning src/cli/retrieve-media.ts",
+    "db:copy-to-postgres": "node --env-file-if-exists=.env.local --disable-warning=ExperimentalWarning src/cli/copy-database-to-postgres.ts",
+    "media:copy-to-cloud": "node --env-file-if-exists=.env.local --disable-warning=ExperimentalWarning src/cli/copy-media-to-cloud.ts",
     "reprocess:reel-frames": "node --env-file-if-exists=.env.local --disable-warning=ExperimentalWarning src/cli/reprocess-reel-frames.ts",
     "enrich:ai": "node --env-file-if-exists=.env.local --disable-warning=ExperimentalWarning src/cli/enrich-ai.ts",
     "spike:instagram-image": "node --env-file-if-exists=.env.local --disable-warning=ExperimentalWarning src/cli/instagram-image-spike.ts"
@@ -24,16 +27,19 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^0.131.0",
     "@google/genai": "^2.27.0",
-    "next": "16.3.8",
+    "next": "^16.5.3",
+    "pg": "^8.23.1",
     "react": "19.2.8",
     "react-dom": "19.2.8"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@types/node": "^24.19.0",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.3.8",
+    "eslint-config-next": "^16.5.3",
     "typescript": "^5"
   },
   "engines": {

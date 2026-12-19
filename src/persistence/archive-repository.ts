@@ -120,6 +120,13 @@ export interface ArchiveRepository {
    */
   getArchiveItemAggregate(id: ArchiveItemId): Promise<ArchiveItemAggregate | undefined>;
 
+  /**
+   * getArchiveItemAggregate for many items at once (in a few queries on a
+   * networked database). Missing ids are left out of the map.
+   * @throws PersistenceIntegrityError if an item has no source records.
+   */
+  getArchiveItemAggregates(ids: readonly ArchiveItemId[]): Promise<Map<ArchiveItemId, ArchiveItemAggregate>>;
+
   findArchiveItemByIdentity(
     ownerId: UserId,
     identity: InstagramIdentity,
@@ -135,6 +142,9 @@ export interface ArchiveRepository {
   saveMediaRetrievalRequest(request: MediaRetrievalRequest): Promise<void>;
 
   getMediaRetrievalRequest(itemId: ArchiveItemId): Promise<MediaRetrievalRequest | undefined>;
+
+  /** getMediaRetrievalRequest for many items at once; items without a request are left out. */
+  getMediaRetrievalRequests(itemIds: readonly ArchiveItemId[]): Promise<Map<ArchiveItemId, MediaRetrievalRequest>>;
 
   /**
    * Requests due at `now` (see isDue): highest priority first, then by

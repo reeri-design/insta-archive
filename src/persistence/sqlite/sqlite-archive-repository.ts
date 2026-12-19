@@ -30,13 +30,12 @@ import {
   PHRASE_FIELD_WEIGHTS,
   planSearch,
   SEARCH_FIELD_WEIGHTS,
-  searchText,
-  searchTextOfList,
   termFieldRule,
   type MatchText,
   type PhraseField,
   type SearchField,
 } from "../../search/search-query.ts";
+import { buildSearchDocument, SEARCH_DOCUMENT_VERSION } from "../../search/search-document.ts";
 import {
   ArchiveIdentityConflictError,
   PersistenceIntegrityError,
@@ -59,18 +58,6 @@ export class SqliteArchiveRepository implements ArchiveRepository {
 
   constructor(db: DatabaseSync) {
     this.db = db;
-    // Unicode-aware normalization for search (SQLite's lower() is ASCII-only).
-    db.function("search_norm", { deterministic: true }, (value) => searchText(typeof value === "string" ? value : null));
-    // A JSON array (tags, usefulFor) as searched text, entries kept apart so phrases don't span them.
-    db.function("search_norm_list", { deterministic: true }, (value) => {
-      if (typeof value !== "string") return "";
-      try {
-        const parsed: unknown = JSON.parse(value);
-        return Array.isArray(parsed) ? searchTextOfList(parsed) : searchText(value);
-      } catch {
-        return searchText(value);
-      }
-    });
   }
 
   async withTransaction<T>(work: (repo: ArchiveRepository) => Promise<T>): Promise<T> {
@@ -181,6 +168,7 @@ export class SqliteArchiveRepository implements ArchiveRepository {
         });
         if (changes > 0) {
           inserted++;
+          if (r.message) this.dropSearchDocument(r.archiveItemId); // a DM note is searched
           continue;
         }
         const row = ownerOf.get(r.id) as { archive_item_id: string } | undefined;
@@ -210,6 +198,7 @@ export class SqliteArchiveRepository implements ArchiveRepository {
     ];
 
     this.transaction(() => {
+      this.dropSearchDocument(itemId);
       this.db.prepare("DELETE FROM original_metadata WHERE archive_item_id = ?").run(itemId);
       for (const [field, attributed] of fields) {
         if (!attributed) continue;
@@ -385,6 +374,7 @@ export class SqliteArchiveRepository implements ArchiveRepository {
   }
 
   private insertAiOrganization(s: AiOrganization): void {
+    this.dropSearchDocument(s.archiveItemId);
     try {
       this.db
         .prepare(
@@ -416,6 +406,7 @@ export class SqliteArchiveRepository implements ArchiveRepository {
   }
 
   async saveCuratedOrganization(c: CuratedOrganization): Promise<void> {
+    this.dropSearchDocument(c.archiveItemId);
     this.db
       .prepare(
         `INSERT INTO curated_organizations
@@ -562,6 +553,7 @@ export class SqliteArchiveRepository implements ArchiveRepository {
   ): Promise<{ total: number; hits: ArchiveSearchHit[] }> {
     const { terms, phrases } = planSearch(query);
     if (terms.length === 0) return { total: 0, hits: [] };
+    this.ensureSearchDocuments(ownerId);
 
     const fields = Object.keys(SEARCH_FIELD_WEIGHTS) as SearchField[];
     const params: Record<string, string> = { owner_id: ownerId };
@@ -612,31 +604,13 @@ export class SqliteArchiveRepository implements ArchiveRepository {
     const rows = this.db
       .prepare(
         `WITH scoped AS (
-           SELECT i.id,
-             -- The item's organization: the curated one if reviewed, else the newest AI suggestion.
-             COALESCE(c.fields_json, (SELECT a.fields_json FROM ai_organizations a WHERE a.archive_item_id = i.id
-                                       ORDER BY a.created_at DESC, a.id DESC LIMIT 1)) AS org
-           FROM archive_items i
-           LEFT JOIN curated_organizations c ON c.archive_item_id = i.id
+           SELECT i.id FROM archive_items i
            WHERE i.owner_id = :owner_id ${sourceFilter("i.id", options.sources)}
          ),
-         -- Materialized so each field is normalized once per item, not once per term.
+         -- Stored search text (see src/search/search-document.ts), kept fresh by ensureSearchDocuments.
          docs AS MATERIALIZED (
-           SELECT s.id,
-             search_norm((SELECT coalesce(json_extract(m.value_json, '$.username'), '') || ' ' ||
-                                 coalesce(json_extract(m.value_json, '$.displayName'), '')
-                          FROM original_metadata m WHERE m.archive_item_id = s.id AND m.field = 'creator')) AS creator,
-             search_norm((SELECT json_extract(m.value_json, '$')
-                          FROM original_metadata m WHERE m.archive_item_id = s.id AND m.field = 'caption')) AS caption,
-             -- What the user wrote alongside DM shares of the item (MessageContext.userNote).
-             search_norm((SELECT group_concat(json_extract(r.message_json, '$.userNote'), ' ')
-                          FROM source_records r WHERE r.archive_item_id = s.id AND r.message_json IS NOT NULL)) AS note,
-             search_norm(json_extract(s.org, '$.type')) AS type,
-             search_norm(json_extract(s.org, '$.category')) AS category,
-             search_norm(json_extract(s.org, '$.summary')) AS summary,
-             search_norm_list(json_extract(s.org, '$.tags')) AS tags,
-             search_norm_list(json_extract(s.org, '$.usefulFor')) AS usefulFor
-           FROM scoped s
+           SELECT s.id, d.creator, d.caption, d.note, d.type, d.category, d.summary, d.tags, d.useful_for AS usefulFor
+           FROM scoped s JOIN search_documents d ON d.archive_item_id = s.id
          ),
          matched AS MATERIALIZED (
            SELECT d.id, d.caption, ${[...termCols, ...phraseCols].join(", ")} FROM docs d
@@ -670,6 +644,48 @@ export class SqliteArchiveRepository implements ArchiveRepository {
       });
     }
     return { total: rows.length, hits };
+  }
+
+  /** Forget an item's search text; the next search rebuilds it. */
+  private dropSearchDocument(itemId: string): void {
+    this.db.prepare("DELETE FROM search_documents WHERE archive_item_id = ?").run(itemId);
+  }
+
+  /** Builds the search text of every item of the owner that has none, or an outdated one. */
+  private ensureSearchDocuments(ownerId: UserId): void {
+    const stale = this.db
+      .prepare(
+        `SELECT i.id FROM archive_items i LEFT JOIN search_documents d ON d.archive_item_id = i.id
+         WHERE i.owner_id = ? AND (d.archive_item_id IS NULL OR d.version <> ?)`,
+      )
+      .all(ownerId, SEARCH_DOCUMENT_VERSION) as { id: string }[];
+    if (stale.length === 0) return;
+    const metadata = this.db.prepare("SELECT value_json FROM original_metadata WHERE archive_item_id = ? AND field = ?");
+    const notes = this.db.prepare(
+      "SELECT json_extract(message_json, '$.userNote') AS note FROM source_records WHERE archive_item_id = ? AND message_json IS NOT NULL ORDER BY rowid",
+    );
+    const organization = this.db.prepare(
+      `SELECT COALESCE(
+         (SELECT fields_json FROM curated_organizations WHERE archive_item_id = :id),
+         (SELECT fields_json FROM ai_organizations WHERE archive_item_id = :id ORDER BY created_at DESC, id DESC LIMIT 1)) AS org`,
+    );
+    const upsert = this.db.prepare(
+      `INSERT OR REPLACE INTO search_documents
+         (archive_item_id, version, creator, caption, note, type, category, summary, tags, useful_for)
+       VALUES (:id, :version, :creator, :caption, :note, :type, :category, :summary, :tags, :usefulFor)`,
+    );
+    const value = (id: string, field: string) => (metadata.get(id, field) as { value_json: string } | undefined)?.value_json ?? null;
+    this.transaction(() => {
+      for (const { id } of stale) {
+        const doc = buildSearchDocument({
+          creatorJson: value(id, "creator"),
+          captionJson: value(id, "caption"),
+          notes: (notes.all(id) as { note: string | null }[]).map((r) => r.note),
+          organizationJson: (organization.get({ id }) as { org: string | null }).org,
+        });
+        upsert.run({ id, version: SEARCH_DOCUMENT_VERSION, ...doc });
+      }
+    });
   }
 
   async countMediaRetrievalsByStatus(
@@ -743,6 +759,25 @@ export class SqliteArchiveRepository implements ArchiveRepository {
       aiSuggestions,
       ...(curatedRow && { curated: toCurated(curatedRow) }),
     };
+  }
+
+  /** SQLite is in-process, so one item at a time is fast enough. */
+  async getArchiveItemAggregates(ids: readonly ArchiveItemId[]): Promise<Map<ArchiveItemId, ArchiveItemAggregate>> {
+    const aggregates = new Map<ArchiveItemId, ArchiveItemAggregate>();
+    for (const id of new Set(ids)) {
+      const aggregate = await this.getArchiveItemAggregate(id);
+      if (aggregate) aggregates.set(id, aggregate);
+    }
+    return aggregates;
+  }
+
+  async getMediaRetrievalRequests(itemIds: readonly ArchiveItemId[]): Promise<Map<ArchiveItemId, MediaRetrievalRequest>> {
+    const requests = new Map<ArchiveItemId, MediaRetrievalRequest>();
+    for (const id of new Set(itemIds)) {
+      const request = await this.getMediaRetrievalRequest(id);
+      if (request) requests.set(id, request);
+    }
+    return requests;
   }
 
   async findArchiveItemByIdentity(

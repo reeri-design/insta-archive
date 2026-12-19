@@ -11,14 +11,14 @@ import type {
 } from "../../domain/archive-item.ts";
 import { MAIN_ARCHIVE_SOURCES } from "../../domain/archive-scope.ts";
 import { normalizeSearchText, planSearch, searchText, singularForms } from "../../search/search-query.ts";
-import { openDatabase } from "./database.ts";
-import { SqliteArchiveRepository } from "./sqlite-archive-repository.ts";
+import type { ArchiveRepository } from "../archive-repository.ts";
+import { openTestDatabase } from "../test-database.ts";
 
 const OWNER = "owner-1" as UserId;
 const T0 = "2026-10-01T09:00:00.000Z";
 const id = (sc: string) => `owner-1:shortcode:${sc}` as ArchiveItemId;
 
-let repo: SqliteArchiveRepository;
+let repo: ArchiveRepository;
 
 /** Adds an item with the given sources, original metadata and organization. */
 async function addItem(
@@ -69,7 +69,7 @@ const search = (query: string, page: { limit?: number; offset?: number } = {}) =
 const ids = async (query: string) => (await search(query)).hits.map((h) => h.item.identity.kind === "shortcode" && h.item.identity.shortcode);
 
 beforeEach(async () => {
-  repo = new SqliteArchiveRepository(openDatabase(":memory:"));
+  repo = (await openTestDatabase()).archive;
   // No AI organization: findable only through original metadata.
   await addItem("Embroid1", {
     sources: ["saved"], creator: { username: "m.esa_art", displayName: "Mesa" }, caption: "embroidery in a tiny sketchbook",

@@ -4,7 +4,8 @@ import { FOCUS_PARAM } from "../../library/focus-param.ts";
 import { libraryItemOf } from "../../library/library-item.ts";
 import { NO_RESULTS_HINT } from "../../library/search-copy.ts";
 import { QUERY_PARAM, searchHref } from "../../library/search-url.ts";
-import { archiveRepository, OWNER_ID } from "../archive-server.ts";
+import { archiveRepository } from "../archive-server.ts";
+import { requireOwner } from "../auth.ts";
 import { SearchResults } from "./search-results.tsx";
 
 /** Every match is sent at once (the grid draws them in batches). A safety cap, far above today's broadest query. */
@@ -22,7 +23,8 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
   const query = (first(params[QUERY_PARAM]) ?? "").trim();
   // Search has no Focus state; older links that carried one land on the results.
   if (first(params[FOCUS_PARAM]) !== undefined) redirect(query ? searchHref(query) : "/search");
-  const search = query ? await searchArchiveCards(archiveRepository(), OWNER_ID, query, { pageSize: SEARCH_RESULT_LIMIT }) : undefined;
+  const owner = await requireOwner();
+  const search = query ? await searchArchiveCards(archiveRepository(), owner, query, { pageSize: SEARCH_RESULT_LIMIT }) : undefined;
   const cards = search?.cards ?? [];
 
   return (

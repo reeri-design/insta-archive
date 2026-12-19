@@ -131,11 +131,7 @@ export async function listArchiveCards(
     limit: pageSize + 1,
     offset: (page - 1) * pageSize,
   });
-  const cards: ArchiveCard[] = [];
-  for (const item of items.slice(0, pageSize)) {
-    const aggregate = await repository.getArchiveItemAggregate(item.id);
-    if (aggregate) cards.push(toCard(aggregate, await repository.getMediaRetrievalRequest(item.id)));
-  }
+  const cards = await cardsFor(repository, items.slice(0, pageSize).map((item) => item.id));
   return { cards, page, hasNext: items.length > pageSize };
 }
 
@@ -158,14 +154,11 @@ export async function searchArchiveCards(
     limit: pageSize,
     offset: (page - 1) * pageSize,
   });
-  const cards: ArchiveCard[] = [];
-  for (const hit of hits) {
-    const aggregate = await repository.getArchiveItemAggregate(hit.item.id);
-    if (aggregate) {
-      const request = await repository.getMediaRetrievalRequest(hit.item.id);
-      cards.push({ ...toCard(aggregate, request), matchedFields: hit.matchedFields });
-    }
-  }
+  const byId = await cardMap(repository, hits.map((hit) => hit.item.id));
+  const cards = hits.flatMap((hit) => {
+    const card = byId.get(hit.item.id);
+    return card ? [{ ...card, matchedFields: hit.matchedFields }] : [];
+  });
   // Results come most words matched first, so if the best one lacks a word, every one does.
   const words = planSearch(query).terms.filter((t) => t.counts).length;
   const best = hits[0]?.matchedTerms;
@@ -196,13 +189,32 @@ export async function listShuffledArchiveCards(
 ): Promise<ArchiveCard[]> {
   const ids = await repository.listArchiveItemIds(ownerId, { sources: MAIN_ARCHIVE_SOURCES });
   const size = options.size ?? SHUFFLE_SIZE;
+  const order = shuffleSelection(ids, options.seed ?? randomSeed(), options.withMedia ? ids.length : size);
   const cards: ArchiveCard[] = [];
-  for (const id of shuffleSelection(ids, options.seed ?? randomSeed(), options.withMedia ? ids.length : size)) {
-    if (cards.length >= size) break;
-    const card = await getArchiveCardById(repository, id);
-    if (card && (!options.withMedia || hasMedia(card))) cards.push(card);
+  // In chunks, so only as many items are loaded as it takes to fill the selection.
+  for (let start = 0; start < order.length && cards.length < size; start += SHUFFLE_CHUNK) {
+    for (const card of await cardsFor(repository, order.slice(start, start + SHUFFLE_CHUNK))) {
+      if (cards.length < size && (!options.withMedia || hasMedia(card))) cards.push(card);
+    }
   }
   return cards;
+}
+
+/** Items loaded at a time while filling a Shuffle selection. */
+const SHUFFLE_CHUNK = 200;
+
+/** Cards for many items, in the order given; ids with no item are left out. A few queries, not a few per item. */
+export async function cardsFor(repository: ArchiveRepository, ids: readonly ArchiveItemId[]): Promise<ArchiveCard[]> {
+  const byId = await cardMap(repository, ids);
+  return ids.flatMap((id) => {
+    const card = byId.get(id);
+    return card ? [card] : [];
+  });
+}
+
+async function cardMap(repository: ArchiveRepository, ids: readonly ArchiveItemId[]): Promise<Map<ArchiveItemId, ArchiveCard>> {
+  const [aggregates, requests] = await Promise.all([repository.getArchiveItemAggregates(ids), repository.getMediaRetrievalRequests(ids)]);
+  return new Map([...aggregates].map(([id, aggregate]) => [id, toCard(aggregate, requests.get(id))]));
 }
 
 /** One item as a card, by its id (for callers that already hold main-archive ids). */
@@ -387,6 +399,22 @@ export async function saveItemReview(
 // Media bytes
 // ---------------------------------------------------------------------------
 
+/** Where one of the owner's item assets is stored, if it is; nothing is read. */
+export async function findItemMedia(
+  repository: ArchiveRepository,
+  ownerId: UserId,
+  key: string,
+  assetKey: string,
+): Promise<{ storageKey: string; mimeType: string } | undefined> {
+  const aggregate = await findAggregate(repository, ownerId, key);
+  if (!aggregate) return undefined;
+  // Accept the suffix raw or still percent-encoded; the id must match exactly.
+  const candidates = new Set([assetKey, safeDecode(assetKey)].map((suffix) => `${aggregate.item.id}:${suffix}`));
+  const asset = aggregate.media.find((m) => candidates.has(m.id));
+  if (asset?.retrieval.status !== "stored") return undefined;
+  return { storageKey: asset.retrieval.storageKey, mimeType: asset.retrieval.mimeType };
+}
+
 /** The stored bytes of one of the owner's item assets, if stored. */
 export async function readItemMedia(
   repository: ArchiveRepository,
@@ -395,13 +423,8 @@ export async function readItemMedia(
   key: string,
   assetKey: string,
 ): Promise<{ bytes: Uint8Array; mimeType: string } | undefined> {
-  const aggregate = await findAggregate(repository, ownerId, key);
-  if (!aggregate) return undefined;
-  // Accept the suffix raw or still percent-encoded; the id must match exactly.
-  const candidates = new Set([assetKey, safeDecode(assetKey)].map((suffix) => `${aggregate.item.id}:${suffix}`));
-  const asset = aggregate.media.find((m) => candidates.has(m.id));
-  if (asset?.retrieval.status !== "stored") return undefined;
-  return { bytes: await storage.read(asset.retrieval.storageKey), mimeType: asset.retrieval.mimeType };
+  const found = await findItemMedia(repository, ownerId, key, assetKey);
+  return found && { bytes: await storage.read(found.storageKey), mimeType: found.mimeType };
 }
 
 // ---------------------------------------------------------------------------
