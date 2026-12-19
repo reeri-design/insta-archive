@@ -22,7 +22,22 @@ export function SignInForm({ invite, next, google, error }: { invite?: string; n
         <Link href={state.link} className="auth-button auth-primary">
           Continue →
         </Link>
-        <p className="auth-faint">This link works once, for 15 minutes. It’s shown here because this archive runs on your own computer; a hosted one will email it.</p>
+        <p className="auth-faint">This link works once, for 15 minutes. It’s shown here because you’re on the computer that runs this archive; anywhere else it’s emailed.</p>
+      </div>
+    );
+  }
+  if (state.sentTo) {
+    return (
+      <div className="auth-result" role="status">
+        <p>
+          Check your email. If <b>{state.sentTo}</b> can sign in here, a link is on its way to it.
+        </p>
+        <p className="auth-faint">
+          The link works once, for 15 minutes. Nothing after a few minutes? Look in spam, or check the address and try again.
+        </p>
+        <button type="button" className="auth-button" onClick={() => window.location.reload()}>
+          Use another email
+        </button>
       </div>
     );
   }

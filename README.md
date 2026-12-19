@@ -39,6 +39,7 @@ The web app needs you to sign in. Sign-in is by email link (no passwords) and in
 
 - **First time:** put your email in `.env.local` as `ADMIN_EMAIL`, and `SIGN_IN_LINK_DELIVERY=show`. Open the app, enter that email, and the sign-in link appears on the page (nothing can be emailed yet). The admin account owns the archive imported before accounts existed (owner `local`), so the CLIs' default `--owner-id local` still means your archive.
 - **Inviting someone:** Account → New invite link. Each link works once, for one person, for 14 days, and gives them their own separate, empty archive.
+- **Emailed links:** anywhere but your own computer, the link is emailed through Resend (`RESEND_API_KEY`, `SIGN_IN_EMAIL_FROM` and `APP_URL`, which every emailed link starts with). The form answers the same whether or not the email has an account.
 - **Google:** with `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` set (an OAuth "Web application" client whose redirect URI is `<app>/sign-in/google/callback`), sign-in also offers "Continue with Google", with the same invite rules.
 - **Sessions** last 30 days. Only hashes of sign-in links, sessions and invites are stored.
 - The demo archive (`dev:demo`, `start:demo`) has no accounts.
