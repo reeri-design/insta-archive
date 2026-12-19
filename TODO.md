@@ -10,7 +10,10 @@ Two milestones. Each step says who does it: **you** (an account or a click only 
 - [x] **code** 2026-12-19: today's work committed (`ac20ad4`; setup and welcome kept out). Pages no longer touch the database while the site is built.
 - [ ] **you** Push to GitHub (7 commits waiting); hosting deploys from there. The repo is public, but no archive data is in it (`data/` and `demo-data/` are ignored).
 - [x] **code** 2026-12-19: "show the sign-in link on the page" only works for requests from your own computer, and never on Vercel.
-- [ ] **you** Create a hosted Postgres (Neon) and a Cloudflare R2 bucket with an API token.
+- [x] **you** 2026-12-19: Neon database created (Singapore, pooled connection) and your archive copied in (63,248 rows, 15 s).
+- [ ] **you** Create a Cloudflare R2 bucket with an API token.
+- [ ] **code** After deploying, measure the home page and search on Vercel. From your Mac over home internet they're slow (home page 39 s, search about 5 s: 84 ms per round trip and about 1 MB/s). If still slow next to the database: load cards without the raw export records (about half the data), and page the home canvas.
+- [ ] **you + code** Your Mac and Neon now hold separate copies. Keep using the SQLite file locally until launch, then re-copy into an emptied Neon database right before deploying (needs a `--replace` option on the copy command).
 - [ ] **you + code** Copy your archive up: `npm run db:copy-to-postgres` and `npm run media:copy-to-cloud -- --apply` (6.2 GB), then try the app locally against them.
 - [ ] **you** Create a Resend account (for "Forgot password" emails; built) and, if you want it, the Google sign-in client.
 - [ ] **you + code** Create a Vercel project from the GitHub repo, add the settings (`DATABASE_URL`, `R2_*`, `MEDIA_STORAGE=r2`, `ADMIN_EMAIL`, `APP_URL`, Google keys), deploy, and check it works on your phone.

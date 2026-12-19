@@ -515,9 +515,12 @@ export class PostgresArchiveRepository implements ArchiveRepository {
 
     const offset = options.offset ?? 0;
     const page = rows.slice(offset, offset + (options.limit ?? 100));
+    // The page's items in two queries, not two per item.
+    const itemRows = page.length > 0 ? (await this.q.query<ItemRow>("SELECT * FROM archive_items WHERE id = ANY($1)", [page.map((r) => r.id)])).rows : [];
+    const itemsById = new Map((await this.toItems(itemRows)).map((item) => [item.id as string, item]));
     const hits: ArchiveSearchHit[] = [];
     for (const row of page) {
-      const item = await this.getArchiveItem(row.id as ArchiveItemId);
+      const item = itemsById.get(row.id);
       if (!item) continue;
       hits.push({
         item,
