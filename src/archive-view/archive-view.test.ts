@@ -17,6 +17,7 @@ import {
   identityFromKey,
   itemKey,
   listArchiveCards,
+  hasMedia,
   listShuffledArchiveCards,
   readItemMedia,
   saveItemReview,
@@ -158,6 +159,21 @@ describe("shuffle", () => {
     for (let i = 0; i < 20; i++) picks.add(await pick());
     assert.ok(picks.size > 1, "fresh selections differ");
     assert.ok(![...picks].includes("PostCCC333")); // liked-only stays out
+  });
+
+  test("withMedia keeps only items with media, and still fills the selection from further along", async () => {
+    await storeSlide(0, "slide 0"); // CarouBBB222 gets media; the other items have none
+    const cards = (await listArchiveCards(repo, OWNER, { pageSize: 50 })).cards;
+    const withMedia = cards.filter(hasMedia).map((c) => c.key).sort();
+    assert.deepEqual(withMedia, ["CarouBBB222"]);
+    assert.ok(cards.length > 1);
+    const shuffled = await listShuffledArchiveCards(repo, OWNER, { seed: "abc", withMedia: true });
+    assert.deepEqual(shuffled.map((c) => c.key).sort(), withMedia);
+    for (let i = 0; i < 10; i++) {
+      const one = await listShuffledArchiveCards(repo, OWNER, { size: 1, withMedia: true });
+      assert.equal(one.length, 1); // never an empty pick when the first in line has no media
+      assert.ok(hasMedia(one[0]!));
+    }
   });
 });
 

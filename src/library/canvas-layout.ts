@@ -16,6 +16,11 @@
  * and a column never shows the same item twice in a row. Columns start at
  * different heights and gaps vary slightly, so rows never line up.
  *
+ * Small archives (under SPREAD_BELOW items) repeat within a screen or two
+ * whatever the arrangement, so there the stride is chosen to keep copies of
+ * an item as far apart as possible, and positions are not block-shuffled
+ * (a shuffle would pull copies closer again).
+ *
  * Pure: no DOM, no React.
  */
 
@@ -35,6 +40,8 @@ export type Occurrence = Rect & {
 const STRIDE = 16;
 /** Positions are shuffled within blocks of this size, per column. */
 const BLOCK = 8;
+/** Below this many items, spread copies apart instead (see the module comment). */
+const SPREAD_BELOW = 128;
 
 export class ArchiveCanvas {
   readonly columnWidth: number;
@@ -42,6 +49,7 @@ export class ArchiveCanvas {
   readonly count: number;
   private readonly ratios: readonly number[];
   private readonly stride: number;
+  private readonly shuffled: boolean;
   private readonly columns = new Map<number, Column>();
 
   constructor(options: { ratios: readonly number[]; columnWidth: number; gap: number }) {
@@ -49,16 +57,15 @@ export class ArchiveCanvas {
     this.count = options.ratios.length;
     this.columnWidth = options.columnWidth;
     this.gap = options.gap;
-    // Small sets cannot be block-shuffled without repeating within a block; step by
-    // half the set instead, so neighbouring columns stay out of phase.
-    this.stride = this.count >= 2 * BLOCK ? STRIDE : Math.max(1, Math.floor(this.count / 2));
+    this.shuffled = this.count >= SPREAD_BELOW;
+    this.stride = this.shuffled ? STRIDE : spreadStride(this.count);
   }
 
   /** The item shown at column `column`, row `row` (any integers). */
   itemAt(column: number, row: number): number {
     const n = this.count;
     const q = row + column * this.stride;
-    if (n < 2 * BLOCK) return mod(q, n);
+    if (!this.shuffled) return mod(q, n);
     const block = Math.floor(q / BLOCK);
     return mod(block * BLOCK + permutation(column, block)[mod(q, BLOCK)]!, n);
   }
@@ -300,6 +307,26 @@ export function focusCamera(rect: Rect, viewport: { width: number; height: numbe
 }
 
 // ---------------------------------------------------------------------------
+
+/**
+ * For `n` items, the column stride that keeps an item's copies furthest apart.
+ * Item i sits wherever row + column·stride ≡ i (mod n), so its copies are
+ * (column, row) steps with row ≡ −column·stride; the shortest such step,
+ * counting a column and a row as about one tile each, is maximised.
+ */
+export function spreadStride(n: number): number {
+  let best = 1;
+  let bestDistance = -1;
+  for (let stride = 1; stride < n; stride++) {
+    let shortest = n; // straight down the same column
+    for (let column = 1; column <= n && column < shortest; column++) {
+      const row = mod(-column * stride, n);
+      shortest = Math.min(shortest, Math.hypot(column, Math.min(row, n - row)));
+    }
+    if (shortest > bestDistance) [best, bestDistance] = [stride, shortest];
+  }
+  return best;
+}
 
 function mod(a: number, n: number): number {
   return ((a % n) + n) % n;

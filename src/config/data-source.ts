@@ -32,6 +32,15 @@ export const DEFAULT_DEMO_MEDIA_STORAGE_DIR = "./demo-data/media";
 
 type Env = Readonly<Record<string, string | undefined>>;
 
+/**
+ * `path` made absolute against the working directory. Archive locations are
+ * runtime data, never app code: the ignore comment stops Turbopack from
+ * tracing every file under ./data and ./demo-data into the build.
+ */
+function absolute(path: string): string {
+  return resolve(/* turbopackIgnore: true */ process.cwd(), path);
+}
+
 export class DataSourceConfigError extends Error {
   override name = "DataSourceConfigError";
 }
@@ -59,12 +68,12 @@ export function linksToOriginals(env: Env = process.env): boolean {
 function configured(env: Env): Record<DataSource, { database?: string; media?: string }> {
   return {
     personal: {
-      ...(env.DATABASE_PATH && { database: resolve(env.DATABASE_PATH) }),
-      ...(env.MEDIA_STORAGE_DIR && { media: resolve(env.MEDIA_STORAGE_DIR) }),
+      ...(env.DATABASE_PATH && { database: absolute(env.DATABASE_PATH) }),
+      ...(env.MEDIA_STORAGE_DIR && { media: absolute(env.MEDIA_STORAGE_DIR) }),
     },
     demo: {
-      database: resolve(env.DEMO_DATABASE_PATH || DEFAULT_DEMO_DATABASE_PATH),
-      media: resolve(env.DEMO_MEDIA_STORAGE_DIR || DEFAULT_DEMO_MEDIA_STORAGE_DIR),
+      database: absolute(env.DEMO_DATABASE_PATH || DEFAULT_DEMO_DATABASE_PATH),
+      media: absolute(env.DEMO_MEDIA_STORAGE_DIR || DEFAULT_DEMO_MEDIA_STORAGE_DIR),
     },
   };
 }
@@ -139,10 +148,10 @@ const DEFAULT_PERSONAL_LOCATION = { database: "./data/insta-archive.sqlite", med
  * archive can refuse anything near the personal one.
  */
 export function personalArchiveOverlap(path: string, env: Env = process.env): string | undefined {
-  const locations = [configured(env).personal, { database: resolve(DEFAULT_PERSONAL_LOCATION.database), media: resolve(DEFAULT_PERSONAL_LOCATION.media) }];
+  const locations = [configured(env).personal, { database: absolute(DEFAULT_PERSONAL_LOCATION.database), media: absolute(DEFAULT_PERSONAL_LOCATION.media) }];
   for (const location of locations) {
     for (const [what, p] of Object.entries(occupied(location))) {
-      if (overlap(resolve(path), p)) return `the personal archive's ${what} (${p})`;
+      if (overlap(absolute(path), p)) return `the personal archive's ${what} (${p})`;
     }
   }
   return undefined;

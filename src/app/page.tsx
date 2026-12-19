@@ -1,5 +1,6 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getArchiveCard, listArchiveCards } from "../archive-view/archive-view.ts";
+import { getArchiveCard, hasMedia, listArchiveCards } from "../archive-view/archive-view.ts";
 import { FOCUS_PARAM } from "../library/focus-param.ts";
 import { libraryItemOf } from "../library/library-item.ts";
 import { QUERY_PARAM, searchHref } from "../library/search-url.ts";
@@ -9,7 +10,9 @@ import { LibraryBrowse } from "./library-browse.tsx";
 /**
  * The whole main archive goes onto the canvas at once; the canvas repeats it
  * to fill an unbounded field and only puts what is near the view in the DOM.
- * A safety cap, far above today's archive.
+ * Only items with media (hasMedia) are shown: text posts and items whose
+ * media is not stored yet are found through search. A safety cap, far above
+ * today's archive.
  */
 const CANVAS_ITEM_LIMIT = 20_000;
 
@@ -23,16 +26,28 @@ export default async function LibraryPage({ searchParams }: PageProps<"/">) {
   if (query) redirect(searchHref(query));
 
   // Shuffle (from the nav) swaps in its own selection on the client, in place (library-browse.tsx).
-  const { cards } = await listArchiveCards(archiveRepository(), OWNER_ID, { pageSize: CANVAS_ITEM_LIMIT });
+  const { cards: all } = await listArchiveCards(archiveRepository(), OWNER_ID, { pageSize: CANVAS_ITEM_LIMIT });
+  const cards = all.filter(hasMedia);
   // A deep link may focus an item that is not among these.
   const focusKey = first(params[FOCUS_PARAM]);
   const extra =
-    focusKey && !cards.some((c) => c.key === focusKey) ? await getArchiveCard(archiveRepository(), OWNER_ID, focusKey) : undefined;
-  const items = [...cards, ...(extra ? [extra] : [])].map(libraryItemOf);
+    focusKey && !all.some((c) => c.key === focusKey) ? await getArchiveCard(archiveRepository(), OWNER_ID, focusKey) : undefined;
+  const items = [...cards, ...(extra && hasMedia(extra) ? [extra] : [])].map(libraryItemOf);
 
   return (
     <main className="library">
-      {items.length === 0 ? <p className="library-empty">Nothing in your archive yet.</p> : <LibraryBrowse items={items} />}
+      {all.length === 0 ? (
+        <p className="library-empty">
+          Nothing in your archive yet.
+        </p>
+      ) : items.length === 0 ? (
+        <p className="library-empty">
+          Your saves are here, but none of their pictures or videos have been fetched yet.{" "}
+          <Link href="/search">Search</Link> finds them by caption and creator.
+        </p>
+      ) : (
+        <LibraryBrowse items={items} />
+      )}
     </main>
   );
 }

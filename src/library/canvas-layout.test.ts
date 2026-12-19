@@ -51,6 +51,21 @@ describe("ArchiveCanvas", () => {
     }
   });
 
+  it("keeps copies of an item well apart in small archives", () => {
+    // In tile steps: about one column or one row each. 36 items is the demo archive.
+    for (const [n, apart] of [[12, 3], [20, 4], [36, 6], [100, 10]] as const) {
+      const c = canvas(n);
+      const where = new Map<number, [number, number][]>();
+      for (let col = -8; col < 8; col++) {
+        for (let row = -20; row < 20; row++) {
+          const item = c.itemAt(col, row);
+          for (const [col2, row2] of where.get(item) ?? []) assert.ok(Math.hypot(col - col2, row - row2) >= apart, `n=${n}`);
+          where.set(item, [...(where.get(item) ?? []), [col, row]]);
+        }
+      }
+    }
+  });
+
   it("finds the occurrence of an item nearest a point, even far away", () => {
     const c = canvas(5150);
     const near = c.findOccurrence(c.itemAt(3, 2), { x: 3 * 212, y: 0 });

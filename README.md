@@ -24,12 +24,14 @@ An Instagram export can be imported into the SQLite archive. Media can be retrie
 ```bash
 npm install
 cp .env.example .env.local   # fill in values when features need them
-npm run dev                  # http://localhost:3000
+npm run dev                  # http://localhost:3000, this computer only
 npm run lint
 npm run typecheck
 npm test
 npm run build
 ```
+
+The `dev`, `start`, `dev:demo` and `start:demo` scripts listen on `127.0.0.1` only, so other devices on your Wi-Fi can't open your archive. To reach it from another device on purpose, run `npx next start -H 0.0.0.0` yourself.
 
 ## Personal and demo archives
 
@@ -63,7 +65,7 @@ npm run build && npm run start:demo   # or a production server on the demo archi
 - **Media is CC0**, mostly from StockSnap and one Met Open Access painting, found through Openverse. The manifest records, per file, its sources (title, creator, license, landing page) and how it was made (unchanged, downscaled, a generated video, or a frame of one).
 - **AI organizations are real and recorded:** one `enrich:ai` run against the demo archive (OpenRouter, `dots-studio/dots-3-note-preview:free`, 2026-10-21), stored in the manifest with their provider, model, prompt version and time. Seeding adds them as they are; it never calls an AI provider or the network.
 - **Search cases** in the manifest (caption, hashtag, creator, DM note, AI description; also several words, word starts and queries that find nothing, with optional result limits and excluded items) are checked by `src/demo/demo-search.test.ts`, which also pins the original 12 items and 11 cases unchanged. Cases that depend on AI output are added only after that output is recorded; `src/demo/manifest.ts` validates the manifest (identifiers, sources, media files and types, frame limits, provenance, the 30 MB budget and per-file limits, AI wording).
-- **Copying AI records in:** after an `enrich:ai` run against a demo archive, `npm run demo:capture-ai -- --database <that archive.sqlite>` reports which records it would copy into the manifest, and `--write` copies them. It opens only the database it is given, read-only. It refuses anything near the personal archive, and any database that holds non-demo items. It fills only items without a record, never replaces one, and keeps each record exactly as stored. The planned 96-item expansion is in `docs/demo-dataset-plan.md`.
+- **Copying AI records in:** after an `enrich:ai` run against a demo archive, `npm run demo:capture-ai -- --database <that archive.sqlite>` reports which records it would copy into the manifest, and `--write` copies them. It opens only the database it is given, read-only. It refuses anything near the personal archive, and any database that holds non-demo items. It fills only items without a record, never replaces one, and keeps each record exactly as stored.
 
 ### A demo built from your own archive (local only)
 

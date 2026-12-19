@@ -7,6 +7,7 @@ import type {
   AiOrganization,
   ArchiveItem,
   ArchiveItemAggregate,
+  ArchiveItemId,
   Creator,
   CuratedOrganization,
   InstagramIdentity,
@@ -24,7 +25,7 @@ import type { MediaStorage } from "../media/media-storage.ts";
 import type { ArchiveRepository } from "../persistence/archive-repository.ts";
 import { planSearch, type SearchField } from "../search/search-query.ts";
 import { buildCuratedOrganization, parseReviewInput, type ReviewInput } from "./review.ts";
-import { randomSeed, shuffleSelection } from "./shuffle.ts";
+import { randomSeed, SHUFFLE_SIZE, shuffleSelection } from "./shuffle.ts";
 
 // ---------------------------------------------------------------------------
 // Routes
@@ -173,22 +174,41 @@ export async function searchArchiveCards(
 }
 
 /**
+ * Whether a card has media to show: a stored image or video, a Reel's frame
+ * or its cover. The home canvas shows only these; text posts and items whose
+ * media is pending, failed or unavailable stay in search and on their pages.
+ */
+export function hasMedia(card: ArchiveCard): boolean {
+  return card.preview !== undefined;
+}
+
+/**
  * A Shuffle selection of the main archive (see shuffle.ts), in its shuffled
  * order: a fresh one per call unless `seed` is given. Only the ids of the
  * whole archive are read; cards are built for the chosen items alone.
+ * `withMedia`: only items with media (hasMedia), still `size` of them when
+ * the archive has that many, taken further along the same shuffled order.
  */
 export async function listShuffledArchiveCards(
   repository: ArchiveRepository,
   ownerId: UserId,
-  options: { seed?: string; size?: number } = {},
+  options: { seed?: string; size?: number; withMedia?: boolean } = {},
 ): Promise<ArchiveCard[]> {
   const ids = await repository.listArchiveItemIds(ownerId, { sources: MAIN_ARCHIVE_SOURCES });
+  const size = options.size ?? SHUFFLE_SIZE;
   const cards: ArchiveCard[] = [];
-  for (const id of shuffleSelection(ids, options.seed ?? randomSeed(), options.size)) {
-    const aggregate = await repository.getArchiveItemAggregate(id);
-    if (aggregate) cards.push(toCard(aggregate, await repository.getMediaRetrievalRequest(id)));
+  for (const id of shuffleSelection(ids, options.seed ?? randomSeed(), options.withMedia ? ids.length : size)) {
+    if (cards.length >= size) break;
+    const card = await getArchiveCardById(repository, id);
+    if (card && (!options.withMedia || hasMedia(card))) cards.push(card);
   }
   return cards;
+}
+
+/** One item as a card, by its id (for callers that already hold main-archive ids). */
+export async function getArchiveCardById(repository: ArchiveRepository, id: ArchiveItemId): Promise<ArchiveCard | undefined> {
+  const aggregate = await repository.getArchiveItemAggregate(id);
+  return aggregate && toCard(aggregate, await repository.getMediaRetrievalRequest(id));
 }
 
 /** One main-archive item as a card, by its URL key (e.g. to focus an item that is not on the current page). */

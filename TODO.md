@@ -1,0 +1,98 @@
+# To-do
+
+Open work for Insta Archive, gathered from past sessions. Tick items off as they land; add new ones under the right heading.
+
+## Setup page (`/setup`)
+
+Built on 2026-11-20 but not committed; it needs more work before it is.
+
+- [ ] Rework the setup flow (details to come).
+- [ ] Test saving an AI key and running AI descriptions from the page. Both write to the real `.env.local` and call the provider, so they have never been run in the app.
+- [ ] Trying setup as a new user against a throwaway archive (`DATABASE_PATH=./tmp-setup/...`) still saves the key to the real `.env.local`. Keep test runs away from it.
+
+## Welcome page (`/welcome`)
+
+Built on 2026-12-02/03 but not committed, and nothing in the app links to it yet.
+
+- [ ] Polish the page (details to come), then decide where it is linked from.
+- [ ] Starter images for brand-new users: `public/welcome-starter/` is empty, so a new user's ring has no images. Pick the final 14 openly licensed (CC0) images, then download them with a manifest recording each one's source and licence.
+- [ ] The automatic image choice still lets text screenshots and posters through. Tighten it so archives without a hand-picked list (`data/welcome-picks.json`) still get a good ring.
+- [ ] Give the demo archive its own hand-picked list.
+
+## Open the app without a terminal
+
+- [ ] Build the Dock app: a small macOS launch file that starts the server at login and restarts it if it crashes; an app manifest and icon so Safari's "Add to Dock" makes it a proper window; one script that rebuilds and restarts after code changes. No new libraries.
+
+## Search
+
+- [ ] Commit the 31-case real-archive search suite as an expectations file (per query: expected items and minimum ranks), so it can be re-run before and after search changes. It only exists in notes today.
+- [ ] Add a test for newest-first ordering when results tie (case 13 has no committed test).
+- [ ] Fix the remaining failures, all from posts with no AI description: 1 of 10 ranking checks (embroidery, `DdI4yqCMowp`) and 4 of 5 future cases.
+- [ ] Improve coverage: only about 2,350 of 5,150 posts have AI labels, and about 1,360 had no media fetched (as of 2026-11-20). Posts without an AI description can only be found by caption or creator. Run the media and AI steps to close the gap.
+
+## Onboarding pieces not built yet
+
+From the 2026-11-20 assessment of what a new user has to do.
+
+- [ ] A "needs review" queue, to find AI suggestions not yet checked.
+- [ ] Keeping the archive current: a reminder such as "last import 3 months ago", and a summary of what is new after a re-import.
+- [ ] Before AI descriptions run: an estimate of cost and time, and a clear note that AI is optional and never overwrites the user's own notes.
+- [ ] A one-time install or setup script.
+- [ ] Background jobs run inside the web server, so they stop when it stops. They continue where they left off, but say so in the app (or move them out of the server).
+
+## Make it usable by other people (hosted, no terminal, media in the cloud)
+
+A hosted web app: people sign up in the browser and their archive, media and AI run on our servers. Ordered roughly by when they're needed.
+
+**Decide first**
+- [x] Test whether Instagram lets a cloud server fetch saved posts. **2026-12-19: yes, at the app's pace.** From a GitHub Actions server (Azure), 30 posts fetched with the app's method (embed page, no login, 2 s apart) gave byte-identical results to this Mac: 29 fetched (10 photos, 10 carousels, 7 Reel videos up to 12.9 MB, 2 Reel covers) and the same 1 removed post. Probe repo: `reeri-design/insta-fetch-probe` (private).
+- [x] Find the cloud rate limit. **2026-12-19: not reached.** 200 posts, 0.5 s apart (400 requests, 560 MB, about 5 minutes) from another Azure address: 196 fetched (91 Reel videos, 55 Reel covers, 39 carousel slides, 11 photos), no refusals or login walls. The 4 failures were removed posts, confirmed removed from this Mac too.
+- [ ] Find the real ceiling before launch: sustained load over hours (thousands of posts) and several users at once. Build fetching so it backs off on HTTP 429 per server address (the app already stops a batch on 429) and can spread over more addresses if needed.
+- [x] Who pays for AI descriptions. **Decided 2026-12-19: both.** By default the app pays, with a per-person monthly cap (start on a free or cheap model). Anyone can paste their own key in settings to go past the cap; their key is used only for their archive, stored encrypted.
+- [x] Who it's for. **Decided 2026-12-19: invite-only first, then an open call on social media to try it.**
+- [ ] Before the invite-only beta: a short privacy note, "download my data" and "delete my account". Invites (or an allow-list) at sign-up.
+- [ ] Before the social media call: proper terms and privacy policy, a real look at storing other creators' posts and Instagram's terms on fetching, users' DMs (friends' names and messages), sign-up limits and abuse protection, and cost limits that hold up when many strangers arrive at once.
+- [x] Reel storage. **Decided 2026-12-19: each person chooses.** Media lives in the cloud, so Reels play on any device either way. In settings: "Keep Reel videos" (plays in the app, uses more space) or "Save space" (frames and cover only, for Reels over a size the person picks). Possibly also per Reel: keep this one's video.
+- [ ] Costs: one heavy archive today is about 7.4 GB of media (mostly Reel videos) and 52 MB of data. Set the per-person storage cap and what happens at the cap (switch new Reels to frames, or ask), plus bandwidth and AI limits.
+
+**Accounts**
+- [ ] Sign-up and sign-in (email link or Google), with sessions. Replace the fixed `OWNER_ID = "local"` with the signed-in user everywhere it's used (pages, actions, the media route, setup). The database already stores an owner per item.
+- [ ] Check every query and route is limited to the signed-in user's items; add tests for one user trying to read another's.
+
+**Data and media in the cloud**
+- [ ] Hosted database (for example Postgres) as a new `ArchiveRepository` implementation, with the migrations ported. Search is hand-written SQLite SQL and needs porting too; re-run the search suite against it.
+- [ ] Cloud object storage (for example S3 or Cloudflare R2) as a new `MediaStorage` implementation. Serve media through short-lived signed links instead of the current route, which reads each whole file into server memory on every request.
+- [ ] A one-time move of the existing personal archive into the hosted one.
+
+**Work that runs in the background**
+- [ ] Move media fetching and AI descriptions out of the web server into a worker with a job queue, so they keep running when no one has the page open and survive restarts. Today they run inside the web server process.
+- [ ] The worker needs ffmpeg for Reel frames, so it runs as a container, not serverless functions.
+- [ ] Fair use between users: per-user queues, so one big archive doesn't hold up everyone else's.
+
+**Setup without a terminal**
+- [ ] Make `/setup` the main path for new users: upload the export, then media and AI progress, all in the browser. Hosting platforms cap request sizes, so uploads go straight to storage or are read in the browser (today's folder picker already sends only the JSON files).
+- [ ] AI keys stored per user, encrypted, never written to `.env.local` (setup writes there today).
+- [ ] Clear instructions for requesting the Instagram export, since that step can't be automated.
+
+**Running it**
+- [ ] Hosting and deployment: web app, worker, database and storage. Secrets in the host's settings, not files.
+- [ ] Backups, error tracking, basic monitoring, and abuse limits (sign-ups, uploads, request rates).
+- [ ] A demo for visitors who haven't imported anything, built only from openly licensed images (never real users' posts).
+- [ ] Update `CLAUDE.md` and the docs: the app stops being single-user and local-only.
+
+## Later (design direction, don't start yet)
+
+See `docs/design-direction.md`.
+
+- Cleanup mode with Keep and Forget.
+- Following related posts from one to the next ("rabbit hole"), the Cosmos-style exploration layer.
+- More sources, such as Pinterest, and Likes as an optional source.
+
+## Done
+
+- [x] 2026-12-19: search says when no result has every word ("air fryer"), committed `81f84d0`.
+- [x] 2026-12-19: `dev`, `start`, `dev:demo` and `start:demo` listen on `127.0.0.1` only.
+- [x] 2026-12-19: removed the shelved 96-item demo plan (`docs/demo-dataset-plan.md`).
+- [x] 2026-12-19: the 8 Turbopack build warnings from `src/config/data-source.ts` are gone.
+- [x] 2026-12-19: on small archives the canvas keeps copies of a post far apart (the 36-item demo: about 6 tiles instead of 2).
+- [x] 2026-12-19: the home page (first load and Shuffle) shows only posts with media; text posts and posts whose media isn't stored yet are still found through search.
