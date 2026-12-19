@@ -10,8 +10,8 @@
  *
  * signedUrl gives browsers a link straight to the object, so the app never
  * passes media bytes through itself. Links are signed from the start of the
- * hour and last two, so a browser sees the same link (and keeps its cached
- * copy) for an hour at a time.
+ * hour and last SIGNED_LINK_HOURS, so a browser sees the same link (and keeps
+ * its cached copy) for an hour at a time, and a page left open keeps working.
  *
  * Settings (mediaStorageFromEnv): MEDIA_STORAGE=r2, R2_ACCOUNT_ID,
  * R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET; optional R2_ENDPOINT
@@ -22,6 +22,9 @@ import { MediaStorageConflictError, mimeTypeForKey, sha256, type MediaStorage, t
 import { EMPTY_PAYLOAD_SHA256, presignUrl, signHeaders, type S3Credentials } from "./s3-signing.ts";
 
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
+
+/** How long a signed media link works, counted from the start of the hour it was made in. */
+export const SIGNED_LINK_HOURS = 12;
 
 export type R2Options = {
   /** e.g. https://<account id>.r2.cloudflarestorage.com */
@@ -82,7 +85,7 @@ export class R2MediaStorage implements MediaStorage {
 
   signedUrl(key: string): string {
     const hour = new Date(Math.floor(this.now().getTime() / 3_600_000) * 3_600_000);
-    return presignUrl({ url: this.urlFor(key), expiresInSeconds: 2 * 3600, credentials: this.options.credentials, scope: { region: this.options.region }, date: hour });
+    return presignUrl({ url: this.urlFor(key), expiresInSeconds: SIGNED_LINK_HOURS * 3600, credentials: this.options.credentials, scope: { region: this.options.region }, date: hour });
   }
 
   private urlFor(key: string): URL {

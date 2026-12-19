@@ -10,6 +10,10 @@ import { LocalMediaStorage } from "../media/local-media-storage.ts";
 import { storageKeyFor } from "../media/media-storage.ts";
 import type { ArchiveRepository } from "../persistence/archive-repository.ts";
 import { openTestDatabase, type TestDatabase } from "../persistence/test-database.ts";
+import { resolveMediaLinks } from "./media-links.ts";
+
+/** Media as the browser gets it with local files (no storage keys). */
+const browser = <T>(value: T): T => resolveMediaLinks(value, undefined);
 import {
   getArchiveCard,
   getItemDetail,
@@ -96,7 +100,7 @@ describe("browse", () => {
     assert.equal(all.hasNext, false);
     const carousel = all.cards.find((c) => c.href === "/items/CarouBBB222");
     assert.ok(carousel);
-    assert.deepEqual(carousel.preview, { mediaType: "image", url: "/items/CarouBBB222/media/media%3A0" }); // first slide by position
+    assert.deepEqual(browser(carousel.preview), { mediaType: "image", url: "/items/CarouBBB222/media/media%3A0" }); // first slide by position
     assert.equal(carousel.storedMediaCount, 2);
     assert.equal(carousel.reviewStatus, "ai_suggested");
     assert.deepEqual(carousel.organization, { type: "inspiration", category: "craft" });
@@ -210,7 +214,7 @@ describe("library media facts", () => {
       id: assetId, archiveItemId: id("CarouBBB222"), mediaType: "image", role: "content", position: 0,
       retrieval: { status: "stored", storageKey: key, mimeType: "image/jpeg", retrievedAt: T0, ...dims },
     }]);
-    const preview = async () => (await listArchiveCards(repo, OWNER, { pageSize: 50 })).cards.find((c) => c.href === "/items/CarouBBB222")?.preview;
+    const preview = async () => browser((await listArchiveCards(repo, OWNER, { pageSize: 50 })).cards.find((c) => c.href === "/items/CarouBBB222")?.preview);
     await save({});
     assert.deepEqual(await preview(), { mediaType: "image", url: "/items/CarouBBB222/media/media%3A0" });
     await save({ width: 1080 }); // half a size is not a size
@@ -272,7 +276,7 @@ describe("focus media", () => {
     const key = storageKeyFor(reel, coverId, "image/jpeg");
     await storage.put(key, new TextEncoder().encode("cover"));
     await repo.saveMediaAssets([{ id: coverId, archiveItemId: reel, mediaType: "image", role: "cover", retrieval: { status: "stored", storageKey: key, mimeType: "image/jpeg", retrievedAt: T0, width: 720, height: 1280 } }]);
-    assert.deepEqual((await getArchiveCard(repo, OWNER, "ReelAAA111"))?.viewable, [
+    assert.deepEqual(browser((await getArchiveCard(repo, OWNER, "ReelAAA111"))?.viewable), [
       { mediaType: "image", url: "/items/ReelAAA111/media/cover", width: 720, height: 1280, role: "cover" },
     ]);
   });
@@ -317,9 +321,9 @@ describe("detail", () => {
     await repo.saveMediaAssets([{ id: coverId, archiveItemId: reel, mediaType: "image", role: "cover", retrieval: { status: "stored", storageKey: key, mimeType: "image/jpeg", retrievedAt: T0 } }]);
 
     const card = (await listArchiveCards(repo, OWNER, { pageSize: 50 })).cards.find((c) => c.href === "/items/ReelAAA111");
-    assert.deepEqual([card?.preview, card?.storedMediaCount, card?.mediaState], [{ mediaType: "image", url: "/items/ReelAAA111/media/cover", cover: true }, 0, "available"]);
+    assert.deepEqual([browser(card?.preview), card?.storedMediaCount, card?.mediaState], [{ mediaType: "image", url: "/items/ReelAAA111/media/cover", cover: true }, 0, "available"]);
     const detail = await getItemDetail(repo, OWNER, "ReelAAA111");
-    assert.deepEqual([detail?.media, detail?.cover], [[], { mediaType: "image", url: "/items/ReelAAA111/media/cover" }]);
+    assert.deepEqual(browser([detail?.media, detail?.cover]), [[], { mediaType: "image", url: "/items/ReelAAA111/media/cover" }]);
     assert.deepEqual(detail?.missingMedia, [{ position: 0, mediaType: "video", status: "unavailable" }]);
     const served = await readItemMedia(repo, storage, OWNER, "ReelAAA111", "cover");
     assert.deepEqual([new TextDecoder().decode(served?.bytes), served?.mimeType], ["cover", "image/jpeg"]);

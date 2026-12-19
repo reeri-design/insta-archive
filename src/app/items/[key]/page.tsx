@@ -5,7 +5,7 @@ import { ORGANIZATION_CATEGORIES, ORGANIZATION_TYPES } from "../../../ai/organiz
 import type { FieldOrigin, OrganizationFields, SourceRecord } from "../../../domain/archive-item.ts";
 import { KIND_LABELS, libraryItemOf, titleOf } from "../../../library/library-item.ts";
 import { MEDIA_STATE_LABELS } from "../../../library/media-state-labels.ts";
-import { archiveRepository } from "../../archive-server.ts";
+import { archiveRepository, withMediaLinks } from "../../archive-server.ts";
 import { requireOwner } from "../../auth.ts";
 import { formatDate } from "../../format.ts";
 import { saveReview } from "./actions.ts";
@@ -23,11 +23,12 @@ export default async function ItemPage({ params, searchParams }: PageProps<"/ite
   const { key } = await params;
   const { saved, error } = await searchParams;
   const owner = await requireOwner();
-  const [detail, card] = await Promise.all([
+  const [rawDetail, rawCard] = await Promise.all([
     getItemDetail(archiveRepository(), owner, key),
     getArchiveCard(archiveRepository(), owner, key),
   ]);
-  if (!detail || !card) notFound();
+  if (!rawDetail || !rawCard) notFound();
+  const [detail, card] = withMediaLinks([rawDetail, rawCard] as const);
   const item = libraryItemOf(card);
   const { item: archiveItem, sources } = detail.aggregate;
   const caption = archiveItem.original.caption?.value;

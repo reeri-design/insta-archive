@@ -4,7 +4,7 @@ import { getArchiveCard, hasMedia, listArchiveCards } from "../archive-view/arch
 import { FOCUS_PARAM } from "../library/focus-param.ts";
 import { libraryItemOf } from "../library/library-item.ts";
 import { QUERY_PARAM, searchHref } from "../library/search-url.ts";
-import { archiveRepository } from "./archive-server.ts";
+import { archiveRepository, withMediaLinks } from "./archive-server.ts";
 import { requireOwner } from "./auth.ts";
 import { LibraryBrowse } from "./library-browse.tsx";
 
@@ -34,7 +34,7 @@ export default async function LibraryPage({ searchParams }: PageProps<"/">) {
   const focusKey = first(params[FOCUS_PARAM]);
   const extra =
     focusKey && !all.some((c) => c.key === focusKey) ? await getArchiveCard(archiveRepository(), owner, focusKey) : undefined;
-  const items = [...cards, ...(extra && hasMedia(extra) ? [extra] : [])].map(libraryItemOf);
+  const items = withMediaLinks([...cards, ...(extra && hasMedia(extra) ? [extra] : [])]).map(libraryItemOf);
 
   return (
     <main className="library">

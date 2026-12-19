@@ -76,7 +76,7 @@ describe("R2 media storage", () => {
     const link = new URL(storage.signedUrl(KEY));
     assert.equal(link.origin + link.pathname, `https://account.r2.cloudflarestorage.com/insta-archive/personal/${KEY}`);
     assert.equal(link.searchParams.get("X-Amz-Date"), "20261219T100000Z");
-    assert.equal(link.searchParams.get("X-Amz-Expires"), "7200");
+    assert.equal(link.searchParams.get("X-Amz-Expires"), "43200");
     assert.ok(link.searchParams.get("X-Amz-Signature"));
     assert.ok(!link.toString().includes("secret"));
   });

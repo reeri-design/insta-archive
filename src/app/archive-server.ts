@@ -7,6 +7,7 @@
  * route handlers, server actions).
  */
 import type { DatabaseSync } from "node:sqlite";
+import { resolveMediaLinks } from "../archive-view/media-links.ts";
 import { mediaStorageFromEnv } from "../media/media-storage-from-env.ts";
 import type { MediaStorage } from "../media/media-storage.ts";
 import type { AccountRepository } from "../accounts/account-repository.ts";
@@ -46,4 +47,14 @@ export function accountRepository(): AccountRepository {
 export function mediaStorage(): MediaStorage {
   storage ??= mediaStorageFromEnv();
   return storage;
+}
+
+/**
+ * Cards and item details as the browser may see them: with cloud storage,
+ * media links go straight to signed files (no request per file through the
+ * app); storage keys are removed either way (see media-links.ts).
+ */
+export function withMediaLinks<T>(value: T): T {
+  const store = mediaStorage();
+  return resolveMediaLinks(value, store.signedUrl ? (key) => store.signedUrl!(key) : undefined);
 }

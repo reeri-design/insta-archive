@@ -8,14 +8,17 @@ Two milestones. Each step says who does it: **you** (an account or a click only 
 
 **Milestone 1: open my own archive on another device (phone, another laptop)**
 - [x] **code** 2026-12-19: today's work committed (`ac20ad4`; setup and welcome kept out). Pages no longer touch the database while the site is built.
-- [ ] **you** Push to GitHub (7 commits waiting); hosting deploys from there. The repo is public, but no archive data is in it (`data/` and `demo-data/` are ignored).
+- [x] **you** 2026-12-19: pushed to GitHub (`reeri-design/insta-archive`, up to `585b655`).
 - [x] **code** 2026-12-19: "show the sign-in link on the page" only works for requests from your own computer, and never on Vercel.
 - [x] **you** 2026-12-19: Neon database created (Singapore, pooled connection) and your archive copied in (63,248 rows, 15 s).
-- [ ] **you** Create a Cloudflare R2 bucket with an API token.
+- [x] **you** 2026-12-19: R2 bucket `insta-archive` and API token created; media copy started.
 - [ ] **code** After deploying, measure the home page and search on Vercel. From your Mac over home internet they're slow (home page 39 s, search about 5 s: 84 ms per round trip and about 1 MB/s). If still slow next to the database: load cards without the raw export records (about half the data), and page the home canvas.
+- [x] **code** 2026-12-19: with R2, pages carry signed links straight to the files, so pictures and videos load from R2 without a trip through the website per file (that trip made some tiles stay empty on Vercel). Links last 12 hours.
+- [ ] **code** Reels whose video is kept show a video frame on their tile, which means downloading the start of the video: the slowest tiles. Store a small still (poster) per Reel and show that instead.
 - [ ] **you + code** Your Mac and Neon now hold separate copies. Keep using the SQLite file locally until launch, then re-copy into an emptied Neon database right before deploying (needs a `--replace` option on the copy command).
-- [ ] **you + code** Copy your archive up: `npm run db:copy-to-postgres` and `npm run media:copy-to-cloud -- --apply` (6.2 GB), then try the app locally against them.
-- [ ] **you** Create a Resend account (for "Forgot password" emails; built) and, if you want it, the Google sign-in client.
+- [x] **you + code** 2026-12-19: archive copied up: database into Neon, all 10,653 media files (7.7 GB) into R2 (49 network hiccups on the first pass, retried). Signed links serve files, video byte ranges included.
+- [x] **you** 2026-12-19: Resend account and sending key set up (test sender `onboarding@resend.dev`). Replace the key once (it was shown in a session log).
+- [ ] **you** Optional: the Google sign-in client, once the website has its address.
 - [ ] **you + code** Create a Vercel project from the GitHub repo, add the settings (`DATABASE_URL`, `R2_*`, `MEDIA_STORAGE=r2`, `ADMIN_EMAIL`, `APP_URL`, Google keys), deploy, and check it works on your phone.
 
 **Milestone 2: a friend creates their own archive**

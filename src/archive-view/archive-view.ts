@@ -68,6 +68,11 @@ export type MediaPreview = {
   height?: number;
   /** The post's cover image (a Reel whose video could not be retrieved). */
   cover?: boolean;
+  /**
+   * Server-only: the stored file behind `url`. resolveMediaLinks (media-links.ts) turns it into a
+   * direct link to cloud storage, or drops it, before anything reaches the browser.
+   */
+  storageKey?: string;
 };
 
 /**
@@ -89,6 +94,11 @@ export type ViewableMedia = {
   width?: number;
   height?: number;
   role: "content" | "frame" | "cover";
+  /**
+   * Server-only: the stored file behind `url`. resolveMediaLinks (media-links.ts) turns it into a
+   * direct link to cloud storage, or drops it, before anything reaches the browser.
+   */
+  storageKey?: string;
 };
 
 export type ArchiveCard = {
@@ -272,6 +282,7 @@ function previewOf(aggregate: ArchiveItemAggregate): MediaPreview | undefined {
   return {
     mediaType: image ? "image" : "video",
     url: mediaHref(aggregate.item, asset),
+    storageKey: asset.retrieval.storageKey,
     ...(width !== undefined && height !== undefined && { width, height }),
     ...(asset.role === "cover" && { cover: true }),
   };
@@ -296,6 +307,7 @@ function viewableOf(aggregate: ArchiveItemAggregate): ViewableMedia[] {
       {
         mediaType: asset.mediaType,
         url: mediaHref(aggregate.item, asset),
+        storageKey: asset.retrieval.storageKey,
         ...(width !== undefined && height !== undefined && { width, height }),
         role,
       },
@@ -325,6 +337,11 @@ export type DisplayMedia = {
   /** Slide position, or frame time in ms for derived frames. */
   position?: number;
   frameTimeMs?: number;
+  /**
+   * Server-only: the stored file behind `url`. resolveMediaLinks (media-links.ts) turns it into a
+   * direct link to cloud storage, or drops it, before anything reaches the browser.
+   */
+  storageKey?: string;
 };
 
 export type ItemDetail = {
@@ -354,9 +371,9 @@ export async function getItemDetail(
   const cover = storedCover(aggregate);
   return {
     aggregate,
-    ...(cover && { cover: { mediaType: "image" as const, url: mediaHref(item, cover) } }),
-    media: storedContent(aggregate).map((m) => ({ mediaType: m.mediaType, url: mediaHref(item, m), position: m.position })),
-    frames: storedFrames(aggregate).map((m) => ({ mediaType: m.mediaType, url: mediaHref(item, m), frameTimeMs: m.frameTimeMs })),
+    ...(cover && { cover: { mediaType: "image" as const, url: mediaHref(item, cover), ...storageKeyOf(cover) } }),
+    media: storedContent(aggregate).map((m) => ({ mediaType: m.mediaType, url: mediaHref(item, m), ...storageKeyOf(m), position: m.position })),
+    frames: storedFrames(aggregate).map((m) => ({ mediaType: m.mediaType, url: mediaHref(item, m), ...storageKeyOf(m), frameTimeMs: m.frameTimeMs })),
     missingMedia: aggregate.media
       .filter((m) => m.retrieval.status !== "stored")
       .map((m) => ({ ...(m.role === "content" && { position: m.position }), mediaType: m.mediaType, status: m.retrieval.status })),
@@ -437,6 +454,11 @@ async function findAggregate(repository: ArchiveRepository, ownerId: UserId, key
   const item = identity && (await repository.findArchiveItemByIdentity(ownerId, identity));
   const aggregate = item && (await repository.getArchiveItemAggregate(item.id));
   return aggregate && isInMainArchive(aggregate.sources) ? aggregate : undefined;
+}
+
+/** `{ storageKey }` of a stored asset (see media-links.ts), else nothing. */
+function storageKeyOf(asset: MediaAsset): { storageKey?: string } {
+  return asset.retrieval.status === "stored" ? { storageKey: asset.retrieval.storageKey } : {};
 }
 
 function latestSuggestion(aggregate: ArchiveItemAggregate): AiOrganization | undefined {

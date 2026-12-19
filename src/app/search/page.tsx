@@ -4,7 +4,7 @@ import { FOCUS_PARAM } from "../../library/focus-param.ts";
 import { libraryItemOf } from "../../library/library-item.ts";
 import { NO_RESULTS_HINT } from "../../library/search-copy.ts";
 import { QUERY_PARAM, searchHref } from "../../library/search-url.ts";
-import { archiveRepository } from "../archive-server.ts";
+import { archiveRepository, withMediaLinks } from "../archive-server.ts";
 import { requireOwner } from "../auth.ts";
 import { SearchResults } from "./search-results.tsx";
 
@@ -53,7 +53,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
             </p>
           )}
           {/* A new query starts a new grid: fresh batches, no carried-over state. */}
-          <SearchResults key={query} items={cards.map(libraryItemOf)} />
+          <SearchResults key={query} items={withMediaLinks(cards).map(libraryItemOf)} />
         </>
       )}
     </main>
