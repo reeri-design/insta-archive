@@ -22,7 +22,7 @@ import { isInMainArchive, MAIN_ARCHIVE_SOURCES } from "../domain/archive-scope.t
 import type { MediaRetrievalRequest } from "../domain/media-retrieval.ts";
 import type { MediaStorage } from "../media/media-storage.ts";
 import type { ArchiveRepository } from "../persistence/archive-repository.ts";
-import type { SearchField } from "../search/search-query.ts";
+import { planSearch, type SearchField } from "../search/search-query.ts";
 import { buildCuratedOrganization, parseReviewInput, type ReviewInput } from "./review.ts";
 import { randomSeed, shuffleSelection } from "./shuffle.ts";
 
@@ -141,13 +141,15 @@ export async function listArchiveCards(
 /**
  * One page of main-archive items matching a keyword query, best matches
  * first (see ArchiveRepository.searchArchiveItems). No AI is called.
+ * `partial`: no item has every meaningful word of a several-word query
+ * ("air fryer" when nothing mentions a fryer), so these are the closest.
  */
 export async function searchArchiveCards(
   repository: ArchiveRepository,
   ownerId: UserId,
   query: string,
   options: { page?: number; pageSize?: number } = {},
-): Promise<{ cards: ArchiveCard[]; page: number; hasNext: boolean; total: number }> {
+): Promise<{ cards: ArchiveCard[]; page: number; hasNext: boolean; total: number; partial: boolean }> {
   const pageSize = options.pageSize ?? DEFAULT_PAGE_SIZE;
   const page = Math.max(1, Math.floor(options.page ?? 1));
   const { total, hits } = await repository.searchArchiveItems(ownerId, query, {
@@ -163,7 +165,11 @@ export async function searchArchiveCards(
       cards.push({ ...toCard(aggregate, request), matchedFields: hit.matchedFields });
     }
   }
-  return { cards, page, hasNext: page * pageSize < total, total };
+  // Results come most words matched first, so if the best one lacks a word, every one does.
+  const words = planSearch(query).terms.filter((t) => t.counts).length;
+  const best = hits[0]?.matchedTerms;
+  const partial = page === 1 && best !== undefined && words > 1 && best < words;
+  return { cards, page, hasNext: page * pageSize < total, total, partial };
 }
 
 /**

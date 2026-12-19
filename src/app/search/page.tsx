@@ -31,8 +31,8 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
       <p className="search-count" aria-live="polite">
         {search && search.total > 0
           ? search.total > cards.length
-            ? `First ${cards.length} of ${search.total} matches`
-            : `${search.total} ${search.total === 1 ? "match" : "matches"}`
+            ? `First ${cards.length} of ${search.total} ${search.partial ? "partial " : ""}matches`
+            : `${search.total} ${search.partial ? "partial " : ""}${search.total === 1 ? "match" : "matches"}`
           : ""}
       </p>
 
@@ -44,8 +44,15 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
           <p className="search-empty-hint">{NO_RESULTS_HINT}</p>
         </div>
       ) : (
-        // A new query starts a new grid: fresh batches, no carried-over state.
-        <SearchResults key={query} items={cards.map(libraryItemOf)} />
+        <>
+          {search?.partial && (
+            <p className="search-partial">
+              Nothing has all of “{query}”. These are the closest, matching some of the words.
+            </p>
+          )}
+          {/* A new query starts a new grid: fresh batches, no carried-over state. */}
+          <SearchResults key={query} items={cards.map(libraryItemOf)} />
+        </>
       )}
     </main>
   );

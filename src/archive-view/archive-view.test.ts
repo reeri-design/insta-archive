@@ -130,6 +130,16 @@ describe("search", () => {
     const hidden = await searchArchiveCards(repo, OWNER, caption);
     assert.ok(!hidden.cards.some((c) => c.href === "/items/PostCCC333"));
   });
+
+  test("says when no result has every word of the query", async () => {
+    await repo.appendAiOrganization(SUGGESTION); // tags embroidery, sketchbook, floral motifs
+    assert.equal((await searchArchiveCards(repo, OWNER, "embroidery")).partial, false); // one word
+    assert.equal((await searchArchiveCards(repo, OWNER, "embroidery sketchbook")).partial, false); // both on one item
+    const closest = await searchArchiveCards(repo, OWNER, "embroidery fryer");
+    assert.equal(closest.cards[0]?.href, "/items/CarouBBB222"); // still shown, as the closest
+    assert.equal(closest.partial, true);
+    assert.equal((await searchArchiveCards(repo, OWNER, "embroidery ideas")).partial, false); // a generic word doesn't count
+  });
 });
 
 describe("shuffle", () => {

@@ -1005,6 +1005,15 @@ main.search {
   text-align: center;
 }
 
+/* Several words, none of the results has them all: say so above the closest ones. */
+.search-partial {
+  max-width: 460px;
+  margin: 0 auto var(--space-4);
+  color: var(--color-text-muted);
+  font: var(--type-ui);
+  text-align: center;
+}
+
 .search-empty {
   max-width: 460px;
   margin: var(--space-8) auto;
