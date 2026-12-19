@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { migratePostgres, pgliteDatabase, splitStatements } from "./database.ts";
+import { POSTGRES_MIGRATIONS } from "./migrations.ts";
 
 test("the Postgres schema applies, and applying it again changes nothing", async () => {
   const db = pgliteDatabase(new PGlite());
@@ -10,10 +11,10 @@ test("the Postgres schema applies, and applying it again changes nothing", async
   const { rows } = await db.query<{ name: string }>("SELECT table_name AS name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY 1");
   assert.deepEqual(rows.map((r) => r.name), [
     "ai_enrichment_claims", "ai_enrichment_failures", "ai_organizations", "archive_items", "curated_organizations", "invites",
-    "media_assets", "media_retrieval_requests", "original_metadata", "schema_migrations", "search_documents", "sessions",
+    "media_assets", "media_retrieval_requests", "original_metadata", "password_failures", "schema_migrations", "search_documents", "sessions",
     "sign_in_links", "source_records", "users",
   ]);
-  assert.equal((await db.query<{ n: number }>("SELECT count(*)::int AS n FROM schema_migrations")).rows[0]?.n, 1);
+  assert.equal((await db.query<{ n: number }>("SELECT count(*)::int AS n FROM schema_migrations")).rows[0]?.n, POSTGRES_MIGRATIONS.length);
   await db.close();
 });
 

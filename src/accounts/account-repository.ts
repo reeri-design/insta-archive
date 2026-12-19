@@ -12,6 +12,8 @@ export type User = {
   email: string;
   isAdmin: boolean;
   createdAt: IsoDateTime;
+  /** Salted scrypt hash (passwords.ts); absent until a password is set. */
+  passwordHash?: string;
 };
 
 export type SignInLink = {
@@ -46,6 +48,9 @@ export interface AccountRepository {
   findUserById(id: UserId): Promise<User | undefined>;
   findUserByEmail(email: string): Promise<User | undefined>;
   insertUser(user: User): Promise<void>;
+  setPasswordHash(userId: UserId, passwordHash: string): Promise<void>;
+  recordPasswordFailure(email: string, at: IsoDateTime): Promise<void>;
+  countPasswordFailuresSince(email: string, since: IsoDateTime): Promise<number>;
 
   insertSignInLink(link: SignInLink): Promise<void>;
   findSignInLink(tokenHash: string): Promise<SignInLink | undefined>;
@@ -57,6 +62,8 @@ export interface AccountRepository {
   insertSession(session: Session): Promise<void>;
   findSession(tokenHash: string): Promise<Session | undefined>;
   deleteSession(tokenHash: string): Promise<void>;
+  /** Signs the user out everywhere (after a password reset). */
+  deleteSessionsOf(userId: UserId): Promise<void>;
 
   insertInvite(invite: Invite): Promise<void>;
   findInvite(codeHash: string): Promise<Invite | undefined>;

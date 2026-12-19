@@ -212,4 +212,12 @@ export const POSTGRES_MIGRATIONS: readonly string[] = [
     useful_for       TEXT COLLATE "C" NOT NULL
   );
   `,
+  /* 2: passwords (as SQLite migration 10) */ `
+  ALTER TABLE users ADD COLUMN password_hash TEXT;
+  CREATE TABLE password_failures (
+    email      TEXT COLLATE "C" NOT NULL,
+    failed_at  TEXT COLLATE "C" NOT NULL
+  );
+  CREATE INDEX password_failures_email ON password_failures (email, failed_at);
+  `,
 ];

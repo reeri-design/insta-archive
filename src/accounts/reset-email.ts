@@ -1,5 +1,5 @@
 /**
- * Emails a sign-in link, through Resend's HTTP API (no SDK).
+ * Emails a password reset link ("Forgot password"), through Resend's HTTP API (no SDK).
  *
  * Settings: RESEND_API_KEY, and SIGN_IN_EMAIL_FROM, the sender, e.g.
  * "Insta Archive <signin@your-domain.com>" for a domain verified in Resend,
@@ -25,14 +25,14 @@ export function emailSettingsFromEnv(env: Env = process.env): { settings: EmailS
   return { settings: { apiKey, from, appUrl } };
 }
 
-/** Subject and bodies of the email; the link is the only thing in it that signs anyone in. */
-export function signInEmail(link: string, newAccount: boolean): { subject: string; text: string; html: string } {
-  const subject = newAccount ? "Create your Insta Archive account" : "Your Insta Archive sign-in link";
-  const action = newAccount ? "Create my account" : "Sign in";
-  const lead = newAccount
-    ? "You’ve been invited to Insta Archive. Open this link to create your account:"
-    : "Open this link to sign in to Insta Archive:";
-  const footnote = "It works once, for 15 minutes. If you didn’t ask for it, ignore this email: nobody can sign in without the link.";
+/** Subject and bodies of the email; the link is the only thing in it that lets anyone set a password. */
+export function resetEmail(link: string, firstPassword: boolean): { subject: string; text: string; html: string } {
+  const subject = firstPassword ? "Set your Insta Archive password" : "Reset your Insta Archive password";
+  const action = firstPassword ? "Set my password" : "Choose a new password";
+  const lead = firstPassword
+    ? "Open this link to set a password for Insta Archive:"
+    : "Someone (hopefully you) asked to reset your Insta Archive password. Open this link to choose a new one:";
+  const footnote = "It works once, for 15 minutes. If you didn’t ask for it, ignore this email: your password stays as it is.";
   const text = `${lead}\n\n${link}\n\n${footnote}\n`;
   const safeLink = escapeHtml(link);
   const html = `<div style="font-family: -apple-system, Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.5; color: #1f1b16; max-width: 480px">
@@ -46,14 +46,13 @@ export function signInEmail(link: string, newAccount: boolean): { subject: strin
 
 export type SendResult = { ok: true } | { ok: false; error: string };
 
-export async function sendSignInEmail(
+export async function sendResetEmail(
   settings: EmailSettings,
-  message: { to: string; token: string; newAccount: boolean; next?: string },
+  message: { to: string; token: string; firstPassword: boolean },
   fetchImpl: Fetch = globalThis.fetch,
 ): Promise<SendResult> {
-  const params = new URLSearchParams({ token: message.token, ...(message.next && message.next !== "/" && { next: message.next }) });
-  const link = `${settings.appUrl}/sign-in/confirm?${params}`;
-  const { subject, text, html } = signInEmail(link, message.newAccount);
+  const link = `${settings.appUrl}/reset-password?${new URLSearchParams({ token: message.token })}`;
+  const { subject, text, html } = resetEmail(link, message.firstPassword);
   try {
     const response = await fetchImpl(RESEND_EMAILS_URL, {
       method: "POST",

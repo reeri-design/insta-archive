@@ -1,24 +1,29 @@
 /**
- * Accounts: invite-only sign-in by email link or Google.
+ * Accounts: invite-only sign-in with an email and password, or Google.
  *
- *   email (+ invite for a new person) → one-time sign-in link → session
- *   Google account (+ invite for a new person) → session
+ *   sign up: invite + email + password (or Google)  → session
+ *   sign in: email + password (or Google)           → session
+ *   forgot password: email → one-time reset link → new password → session
  *
- * - Anyone with an account can ask for a link. A new person needs a valid
- *   invite, except the admin email (ADMIN_EMAIL), which can always sign up.
+ * - A new person needs a valid invite, except the admin email (ADMIN_EMAIL),
+ *   which can always join; the first time, through sign-up or a reset link.
  * - The first admin takes the id LEGACY_OWNER_ID ("local"), so the archive
  *   imported before accounts existed, and the CLIs' default owner, are theirs.
  *   Everyone else gets a random id; their items are owned by that id.
- * - Links, sessions and invites are random tokens; only their SHA-256 is
- *   stored, so a copy of the database can't be used to sign in.
- * - Asking for a link never says whether an account exists: the caller shows
- *   the same message either way (see SignInRequest).
+ * - Passwords are stored only as salted scrypt hashes (passwords.ts). Wrong
+ *   passwords are counted per email, and after PASSWORD_FAILURES_LIMIT in
+ *   PASSWORD_FAILURE_WINDOW_MS that email has to wait.
+ * - Reset links, sessions and invites are random tokens; only their SHA-256
+ *   is stored, so a copy of the database can't be used to sign in.
+ * - Neither a wrong password nor a reset request says whether an account
+ *   exists.
  *
  * No Next.js here: the app wires this to cookies and pages (src/app/auth.ts).
  */
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import type { IsoDateTime, UserId } from "../domain/archive-item.ts";
 import type { AccountRepository, User } from "./account-repository.ts";
+import { dummyPasswordHash, hashPassword, passwordProblem, verifyPassword } from "./passwords.ts";
 
 /** The owner id of the archive from before accounts; the first admin takes it. */
 export const LEGACY_OWNER_ID = "local" as UserId;
@@ -26,8 +31,10 @@ export const LEGACY_OWNER_ID = "local" as UserId;
 export const SIGN_IN_LINK_TTL_MS = 15 * 60 * 1000;
 export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 export const INVITE_TTL_MS = 14 * 24 * 60 * 60 * 1000;
-/** At most this many links per email per hour. */
+/** At most this many reset links per email per hour. */
 export const SIGN_IN_LINKS_PER_HOUR = 5;
+export const PASSWORD_FAILURES_LIMIT = 10;
+export const PASSWORD_FAILURE_WINDOW_MS = 15 * 60 * 1000;
 
 export type AccountsOptions = {
   /** Who may always sign up, and becomes an admin. Lower-cased on use. */
@@ -37,10 +44,10 @@ export type AccountsOptions = {
   token?: () => string;
 };
 
-export type SignInRequest =
-  /** A link was made: send it (or, locally, show it). */
+export type ResetRequest =
+  /** A reset link was made: send it (or, locally, show it). newAccount: the admin's first time. */
   | { status: "link"; email: string; token: string; newAccount: boolean }
-  /** No account and no usable invite. Show the same "check your email" message as for "link". */
+  /** No such account. Show the same "check your email" message as for "link". */
   | { status: "no_access"; email: string }
   | { status: "invalid_email" }
   | { status: "too_many"; email: string };
@@ -49,7 +56,15 @@ export type InviteStatus = "valid" | "used" | "expired" | "unknown";
 
 export type SignInResult =
   | { ok: true; user: User; sessionToken: string; expiresAt: IsoDateTime }
-  | { ok: false; reason: "invalid" | "expired" | "used" | "no_access" };
+  | { ok: false; reason: "invalid" | "expired" | "used" | "no_access" }
+  /** Email or password wrong (deliberately not saying which). */
+  | { ok: false; reason: "wrong_password" }
+  /** Too many wrong passwords for this email lately. */
+  | { ok: false; reason: "too_many" }
+  /** Sign-up for an email that already has an account. */
+  | { ok: false; reason: "exists" }
+  /** The new password isn't acceptable; `problem` says why. */
+  | { ok: false; reason: "weak_password"; problem: string };
 
 export class Accounts {
   private readonly repo: AccountRepository;
@@ -64,25 +79,20 @@ export class Accounts {
     this.token = options.token ?? (() => randomBytes(32).toString("base64url"));
   }
 
-  /** Step 1: someone enters their email (and, if new, came through an invite). */
-  async requestSignInLink(rawEmail: string, options: { inviteCode?: string } = {}): Promise<SignInRequest> {
+  /** Forgot password: a one-time link to set a new one. Only for existing accounts and the admin email. */
+  async requestPasswordReset(rawEmail: string): Promise<ResetRequest | { status: "invalid_email" } | { status: "too_many"; email: string }> {
     const email = normalizeEmail(rawEmail);
     if (!isEmail(email)) return { status: "invalid_email" };
     const now = this.now();
     const recent = await this.repo.countSignInLinksSince(email, iso(now.getTime() - 60 * 60 * 1000));
     if (recent >= SIGN_IN_LINKS_PER_HOUR) return { status: "too_many", email };
-
     const existing = await this.repo.findUserByEmail(email);
-    const inviteHash = options.inviteCode ? hash(options.inviteCode) : undefined;
-    if (!existing && email !== this.adminEmail) {
-      if (!inviteHash || (await this.inviteStatusByHash(inviteHash)) !== "valid") return { status: "no_access", email };
-    }
+    if (!existing && email !== this.adminEmail) return { status: "no_access", email };
 
     const token = this.token();
     await this.repo.insertSignInLink({
       tokenHash: hash(token),
       email,
-      ...(!existing && inviteHash && email !== this.adminEmail && { inviteHash }),
       createdAt: iso(now.getTime()),
       expiresAt: iso(now.getTime() + SIGN_IN_LINK_TTL_MS),
     });
@@ -96,8 +106,11 @@ export class Accounts {
     return { email: link.email, usable: !link.usedAt && link.expiresAt > iso(this.now().getTime()) };
   }
 
-  /** Step 2: the link is opened and confirmed. Uses it up and starts a session. */
-  async completeSignIn(token: string): Promise<SignInResult> {
+  /** The reset link is opened: uses it up, sets the new password, signs out everywhere else and starts a session. */
+  async resetPassword(token: string, password: string): Promise<SignInResult> {
+    const problem = passwordProblem(password);
+    if (problem) return { ok: false, reason: "weak_password", problem };
+    const passwordHash = await hashPassword(password);
     const tokenHash = hash(token);
     const now = iso(this.now().getTime());
     return this.repo.withTransaction(async (repo) => {
@@ -106,15 +119,51 @@ export class Accounts {
       if (link.usedAt) return { ok: false, reason: "used" };
       if (link.expiresAt <= now) return { ok: false, reason: "expired" };
       if (!(await repo.useSignInLink(tokenHash, now))) return { ok: false, reason: "used" };
-
-      return this.joinAndStartSession(repo, link.email, link.inviteHash, now);
+      const existing = await repo.findUserByEmail(link.email);
+      if (existing) {
+        await repo.setPasswordHash(existing.id, passwordHash);
+        await repo.deleteSessionsOf(existing.id);
+      }
+      return this.joinAndStartSession(repo, link.email, link.inviteHash, now, passwordHash);
     });
   }
 
+  /** Sign-up with an email and password: someone new with a valid invite, or the admin email. */
+  async signUpWithPassword(rawEmail: string, password: string, options: { inviteCode?: string } = {}): Promise<SignInResult> {
+    const email = normalizeEmail(rawEmail);
+    if (!isEmail(email)) return { ok: false, reason: "invalid" };
+    const problem = passwordProblem(password);
+    if (problem) return { ok: false, reason: "weak_password", problem };
+    const passwordHash = await hashPassword(password);
+    const now = iso(this.now().getTime());
+    const inviteHash = options.inviteCode ? hash(options.inviteCode) : undefined;
+    return this.repo.withTransaction(async (repo) => {
+      if (await repo.findUserByEmail(email)) return { ok: false, reason: "exists" };
+      return this.joinAndStartSession(repo, email, inviteHash, now, passwordHash);
+    });
+  }
+
+  /** Sign-in with an email and password. Wrong answers don't say whether the account exists. */
+  async signInWithPassword(rawEmail: string, password: string): Promise<SignInResult> {
+    const email = normalizeEmail(rawEmail);
+    const now = this.now().getTime();
+    const failures = await this.repo.countPasswordFailuresSince(email, iso(now - PASSWORD_FAILURE_WINDOW_MS));
+    if (failures >= PASSWORD_FAILURES_LIMIT) return { ok: false, reason: "too_many" };
+    const user = isEmail(email) ? await this.repo.findUserByEmail(email) : undefined;
+    // Always check against some hash, so a missing account takes as long as a wrong password.
+    const matches = await verifyPassword(password, user?.passwordHash ?? (await dummyPasswordHash()));
+    if (!user?.passwordHash || !matches) {
+      await this.repo.recordPasswordFailure(email, iso(now));
+      return { ok: false, reason: "wrong_password" };
+    }
+    return this.repo.withTransaction((repo) => this.joinAndStartSession(repo, email, undefined, iso(now)));
+  }
+
   /**
-   * Sign-in with an email someone else has verified (Google): the same rules as
-   * a link. An existing account or the admin gets straight in; someone new
-   * needs a valid invite, which this uses up.
+   * Sign-in with an email someone else has verified (Google). An existing
+   * account or the admin gets straight in; someone new needs a valid invite,
+   * which this uses up. Their account has no password until they set one
+   * (through "Forgot password").
    */
   async signInWithVerifiedEmail(rawEmail: string, options: { inviteCode?: string } = {}): Promise<SignInResult> {
     const email = normalizeEmail(rawEmail);
@@ -125,12 +174,18 @@ export class Accounts {
   }
 
   /** The account for `email` (created now for the admin or with a valid invite), and a new session for it. */
-  private async joinAndStartSession(repo: AccountRepository, email: string, inviteHash: string | undefined, now: IsoDateTime): Promise<SignInResult> {
+  private async joinAndStartSession(
+    repo: AccountRepository,
+    email: string,
+    inviteHash: string | undefined,
+    now: IsoDateTime,
+    passwordHash?: string,
+  ): Promise<SignInResult> {
     let user = await repo.findUserByEmail(email);
     if (!user) {
       const isAdmin = email === this.adminEmail;
       const id = isAdmin && !(await repo.findUserById(LEGACY_OWNER_ID)) ? LEGACY_OWNER_ID : (randomUUID() as UserId);
-      user = { id, email, isAdmin, createdAt: now };
+      user = { id, email, isAdmin, createdAt: now, ...(passwordHash && { passwordHash }) };
       if (!isAdmin) {
         // The invite must still be good now, and is used up by this sign-up.
         if (!inviteHash || statusOf(await repo.findInvite(inviteHash), now) !== "valid") return { ok: false, reason: "no_access" };
@@ -187,7 +242,7 @@ export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
-/** A plain check (something@something.tld, no spaces); the link proves the address works. */
+/** A plain check (something@something.tld, no spaces). */
 export function isEmail(email: string): boolean {
   return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }

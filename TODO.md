@@ -12,7 +12,7 @@ Two milestones. Each step says who does it: **you** (an account or a click only 
 - [x] **code** 2026-12-19: "show the sign-in link on the page" only works for requests from your own computer, and never on Vercel.
 - [ ] **you** Create a hosted Postgres (Neon) and a Cloudflare R2 bucket with an API token.
 - [ ] **you + code** Copy your archive up: `npm run db:copy-to-postgres` and `npm run media:copy-to-cloud -- --apply` (6.2 GB), then try the app locally against them.
-- [ ] **you** Create a Resend account (emailed sign-in links; built) and/or the Google sign-in client, so you can sign in on the hosted site.
+- [ ] **you** Create a Resend account (for "Forgot password" emails; built) and, if you want it, the Google sign-in client.
 - [ ] **you + code** Create a Vercel project from the GitHub repo, add the settings (`DATABASE_URL`, `R2_*`, `MEDIA_STORAGE=r2`, `ADMIN_EMAIL`, `APP_URL`, Google keys), deploy, and check it works on your phone.
 
 **Milestone 2: a friend creates their own archive**
@@ -81,8 +81,9 @@ A hosted web app: people sign up in the browser and their archive, media and AI 
 - [x] 2026-12-19: invite-only sign-in by email link, with sessions; every page, action and route uses the signed-in person's id instead of the fixed `"local"`. The admin (`ADMIN_EMAIL`) takes `"local"`, so the existing archive is theirs. Tests cover one person trying to reach another's items.
 - [x] 2026-12-19: "Continue with Google" beside email links, same invite rules. Needs `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` from a Google Cloud OAuth client before it shows (not yet created, so not tried against Google itself).
 - [ ] Create the Google OAuth client (Google Cloud Console → APIs & Services → Credentials → OAuth client ID → Web application; redirect URI `http://localhost:3000/sign-in/google/callback`, plus the hosted address later) and try it.
-- [x] 2026-12-19: sign-in links are emailed through Resend everywhere but your own computer (`RESEND_API_KEY`, `SIGN_IN_EMAIL_FROM`, `APP_URL`); the on-page link stays for your Mac, Google sign-in sits beside both. Not yet sent for real: needs your Resend account.
-- [ ] Create a Resend account and API key; verify a sending domain (or use the test sender `onboarding@resend.dev`, which only reaches your own address) and try a real sign-in email.
+- [x] 2026-12-19: sign-in is an email and password, or Google, with "Forgot password?" (a one-time reset link: shown on the page on your Mac, emailed through Resend anywhere else). Passwords are salted scrypt hashes; 10 wrong tries in 15 minutes make that email wait. The admin sets their first password with "Forgot password?". Not yet emailed for real: needs your Resend account.
+- [ ] Create a Resend account and API key; verify a sending domain (or use the test sender `onboarding@resend.dev`, which only reaches your own address) and try a real reset email.
+- [ ] Slow down password guessing per device too (today only per email), once hosted.
 - [ ] "Download my data" and "delete my account" (needed before the invite beta).
 - [ ] Per-person AI keys: the key in `.env.local` is shared by every account on the server, so only the admin can change it on `/setup` for now.
 - [ ] Per-person settings that are files today: `data/welcome-picks.json` (the welcome ring's hand-picked list) applies to everyone.

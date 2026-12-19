@@ -35,11 +35,12 @@ The `dev`, `start`, `dev:demo` and `start:demo` scripts listen on `127.0.0.1` on
 
 ## Accounts
 
-The web app needs you to sign in. Sign-in is by email link (no passwords) and invite-only.
+The web app needs you to sign in, with an email and password or with Google. It's invite-only.
 
-- **First time:** put your email in `.env.local` as `ADMIN_EMAIL`, and `SIGN_IN_LINK_DELIVERY=show`. Open the app, enter that email, and the sign-in link appears on the page (nothing can be emailed yet). The admin account owns the archive imported before accounts existed (owner `local`), so the CLIs' default `--owner-id local` still means your archive.
-- **Inviting someone:** Account → New invite link. Each link works once, for one person, for 14 days, and gives them their own separate, empty archive.
-- **Emailed links:** anywhere but your own computer, the link is emailed through Resend (`RESEND_API_KEY`, `SIGN_IN_EMAIL_FROM` and `APP_URL`, which every emailed link starts with). The form answers the same whether or not the email has an account.
+- **First time:** put your email in `.env.local` as `ADMIN_EMAIL`, and `SIGN_IN_LINK_DELIVERY=show`. Open the app, choose **Forgot password?**, enter that email, and the link to set your password appears on the page (on your own computer; anywhere else it's emailed). The admin account owns the archive imported before accounts existed (owner `local`), so the CLIs' default `--owner-id local` still means your archive.
+- **Inviting someone:** Account → New invite link. Each link works once, for one person, for 14 days, and gives them their own separate, empty archive. They create their account with an email and password, or with Google.
+- **Forgot password:** a one-time link (15 minutes) to choose a new one, which also signs out every other device. Shown on the page on your own computer; anywhere else emailed through Resend (`RESEND_API_KEY`, `SIGN_IN_EMAIL_FROM` and `APP_URL`, which every emailed link starts with). The page answers the same whether or not the email has an account.
+- **Passwords** are at least 10 characters and stored only as salted scrypt hashes. After 10 wrong passwords in 15 minutes, that email has to wait.
 - **Google:** with `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` set (an OAuth "Web application" client whose redirect URI is `<app>/sign-in/google/callback`), sign-in also offers "Continue with Google", with the same invite rules.
 - **Sessions** last 30 days. Only hashes of sign-in links, sessions and invites are stored.
 - The demo archive (`dev:demo`, `start:demo`) has no accounts.

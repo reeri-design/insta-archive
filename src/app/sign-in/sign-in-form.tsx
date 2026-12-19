@@ -2,27 +2,92 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { requestSignIn, type SignInFormState } from "./actions.ts";
+import { MIN_PASSWORD_LENGTH } from "../../accounts/passwords.ts";
+import { requestReset, setNewPassword, signIn, signUp, type FormState, type ResetRequestState } from "./actions.ts";
 
-/** Email in, sign-in link out. With an invite, the same form creates the account. */
 /** Why a Google sign-in came back without signing in (see sign-in/google/callback). */
 export const GOOGLE_ERRORS: Record<string, string> = {
   google_cancelled: "Google sign-in was cancelled.",
-  google_failed: "Google sign-in didn’t work. Try again, or use your email.",
+  google_failed: "Google sign-in didn’t work. Try again, or use your email and password.",
   google_unverified: "Google hasn’t verified that account’s email address, so it can’t be used to sign in.",
   no_access: "There’s no account for that Google email yet. Insta Archive is invite-only: ask for an invite link.",
 };
 
-export function SignInForm({ invite, next, google, error }: { invite?: string; next?: string; google?: boolean; error?: string }) {
-  const [state, action, pending] = useActionState<SignInFormState, FormData>(requestSignIn, {});
+/** "Continue with Google", and the "or" before the email form (only when Google sign-in is set up). */
+export function GoogleOption({ enabled, invite, next, error }: { enabled: boolean; invite?: string; next?: string; error?: string }) {
+  const message = error ? GOOGLE_ERRORS[error] : undefined;
+  const query = new URLSearchParams({ ...(invite && { invite }), ...(next && { next }) }).toString();
+  return (
+    <>
+      {message && (
+        <p className="auth-note" data-error role="alert">
+          {message}
+        </p>
+      )}
+      {enabled && (
+        <>
+          <a href={`/sign-in/google${query && `?${query}`}`} className="auth-button auth-google">
+            <GoogleMark />
+            Continue with Google
+          </a>
+          <p className="auth-or">or</p>
+        </>
+      )}
+    </>
+  );
+}
+
+/** Email and password. */
+export function SignInForm({ next }: { next?: string }) {
+  const [state, action, pending] = useActionState<FormState, FormData>(signIn, {});
+  return (
+    <form action={action} className="auth-form">
+      {next && <input type="hidden" name="next" value={next} />}
+      <EmailField state={state} />
+      <label>
+        <span>Password</span>
+        <input type="password" name="password" autoComplete="current-password" required />
+      </label>
+      <Problem state={state} />
+      <div className="auth-row">
+        <button type="submit" className="auth-button auth-primary" disabled={pending}>
+          {pending ? "Signing in…" : "Sign in"}
+        </button>
+        <Link href="/forgot-password" className="auth-link">
+          Forgot password?
+        </Link>
+      </div>
+    </form>
+  );
+}
+
+/** A new account: email and a new password (from an invite, or the admin's first time). */
+export function SignUpForm({ invite }: { invite?: string }) {
+  const [state, action, pending] = useActionState<FormState, FormData>(signUp, {});
+  return (
+    <form action={action} className="auth-form">
+      {invite && <input type="hidden" name="invite" value={invite} />}
+      <EmailField state={state} />
+      <NewPasswordField />
+      <Problem state={state} />
+      <button type="submit" className="auth-button auth-primary" disabled={pending}>
+        {pending ? "Creating your account…" : "Create account"}
+      </button>
+    </form>
+  );
+}
+
+/** Forgot password: ask for a reset link. */
+export function ForgotPasswordForm() {
+  const [state, action, pending] = useActionState<ResetRequestState, FormData>(requestReset, {});
   if (state.link) {
     return (
       <div className="auth-result">
-        <p>{state.message}</p>
+        <p>Here’s the link to choose a new password.</p>
         <Link href={state.link} className="auth-button auth-primary">
-          Continue →
+          Choose a new password →
         </Link>
-        <p className="auth-faint">This link works once, for 15 minutes. It’s shown here because you’re on the computer that runs this archive; anywhere else it’s emailed.</p>
+        <p className="auth-faint">It works once, for 15 minutes. It’s shown here because you’re on the computer that runs this archive; anywhere else it’s emailed.</p>
       </div>
     );
   }
@@ -30,54 +95,65 @@ export function SignInForm({ invite, next, google, error }: { invite?: string; n
     return (
       <div className="auth-result" role="status">
         <p>
-          Check your email. If <b>{state.sentTo}</b> can sign in here, a link is on its way to it.
+          Check your email. If <b>{state.sentTo}</b> has an account here, a link to choose a new password is on its way.
         </p>
-        <p className="auth-faint">
-          The link works once, for 15 minutes. Nothing after a few minutes? Look in spam, or check the address and try again.
-        </p>
-        <button type="button" className="auth-button" onClick={() => window.location.reload()}>
-          Use another email
-        </button>
+        <p className="auth-faint">The link works once, for 15 minutes. Nothing after a few minutes? Look in spam, or check the address and try again.</p>
       </div>
     );
   }
-  const googleQuery = new URLSearchParams({ ...(invite && { invite }), ...(next && { next }) }).toString();
-  const googleHref = `/sign-in/google${googleQuery && `?${googleQuery}`}`;
-  const googleError = error && !state.error ? GOOGLE_ERRORS[error] : undefined;
   return (
-    <>
-    {googleError && (
-      <p className="auth-note" data-error role="alert">
-        {googleError}
-      </p>
-    )}
-    {google && (
-      <>
-        <a href={googleHref} className="auth-button auth-google">
-          <GoogleMark />
-          Continue with Google
-        </a>
-        <p className="auth-or">or</p>
-      </>
-    )}
     <form action={action} className="auth-form">
-      {invite && <input type="hidden" name="invite" value={invite} />}
-      {next && <input type="hidden" name="next" value={next} />}
-      <label>
-        <span>Email</span>
-        <input type="email" name="email" autoComplete="email" required autoFocus defaultValue={state.email} key={state.email} />
-      </label>
-      {state.error && (
-        <p className="auth-note" data-error role="alert">
-          {state.error}
-        </p>
-      )}
+      <EmailField state={state} />
+      <Problem state={state} />
       <button type="submit" className="auth-button auth-primary" disabled={pending}>
-        {pending ? "One moment…" : invite ? (google ? "Create my account with email" : "Create my account") : google ? "Sign in with email" : "Sign in"}
+        {pending ? "One moment…" : "Send me a reset link"}
       </button>
     </form>
-    </>
   );
+}
+
+/** The reset link's form: a new password. */
+export function NewPasswordForm({ token }: { token: string }) {
+  const [state, action, pending] = useActionState<FormState, FormData>(setNewPassword, {});
+  return (
+    <form action={action} className="auth-form">
+      <input type="hidden" name="token" value={token} />
+      <NewPasswordField />
+      <Problem state={state} />
+      <button type="submit" className="auth-button auth-primary" disabled={pending}>
+        {pending ? "Saving…" : "Save and sign in"}
+      </button>
+    </form>
+  );
+}
+
+function EmailField({ state }: { state: FormState }) {
+  return (
+    <label>
+      <span>Email</span>
+      <input type="email" name="email" autoComplete="email" required autoFocus defaultValue={state.email} key={state.email} />
+    </label>
+  );
+}
+
+function NewPasswordField() {
+  return (
+    <label>
+      <span>Password</span>
+      <input type="password" name="password" autoComplete="new-password" required minLength={MIN_PASSWORD_LENGTH} aria-describedby="password-hint" />
+      <small id="password-hint" className="auth-faint">
+        At least {MIN_PASSWORD_LENGTH} characters. A few words together work well.
+      </small>
+    </label>
+  );
+}
+
+function Problem({ state }: { state: FormState }) {
+  return state.error ? (
+    <p className="auth-note" data-error role="alert">
+      {state.error}
+    </p>
+  ) : null;
 }
 
 /** Google's "G", in its four colours (as Google's sign-in guidelines ask). */

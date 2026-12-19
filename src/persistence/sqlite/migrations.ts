@@ -354,4 +354,14 @@ export const MIGRATIONS: readonly string[] = [
     useful_for       TEXT NOT NULL
   ) STRICT;
   `,
+  /* 10: passwords (see src/accounts/passwords.ts) */ `
+  -- A salted scrypt hash; NULL for someone who has only used Google or not set one yet.
+  ALTER TABLE users ADD COLUMN password_hash TEXT;
+  -- Wrong passwords, to slow down guessing (see Accounts.signInWithPassword).
+  CREATE TABLE password_failures (
+    email      TEXT NOT NULL,
+    failed_at  TEXT NOT NULL
+  ) STRICT;
+  CREATE INDEX password_failures_email ON password_failures (email, failed_at);
+  `,
 ];

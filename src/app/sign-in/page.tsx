@@ -1,9 +1,9 @@
 import { redirect } from "next/navigation";
 import { accountsEnabled, currentUser, googleSignInEnabled } from "../auth.ts";
 import { safeNext } from "./next-path.ts";
-import { SignInForm } from "./sign-in-form.tsx";
+import { GoogleOption, SignInForm } from "./sign-in-form.tsx";
 
-/** Sign in with an email link. New people arrive through an invite link instead (invite/[code]). */
+/** Sign in with Google, or an email and password. New people arrive through an invite link instead (invite/[code]). */
 export default async function SignInPage({ searchParams }: PageProps<"/sign-in">) {
   const params = await searchParams;
   const next = safeNext(first(params.next));
@@ -12,10 +12,9 @@ export default async function SignInPage({ searchParams }: PageProps<"/sign-in">
   return (
     <main className="auth">
       <h1>Sign in</h1>
-      <p className="auth-lede">
-        {googleSignInEnabled() ? "Continue with Google, or enter" : "Enter"} your email and we’ll give you a link to sign in. No password needed.
-      </p>
-      <SignInForm google={googleSignInEnabled()} {...(next !== "/" && { next })} {...(error && { error })} />
+      <GoogleOption enabled={googleSignInEnabled()} {...(next !== "/" && { next })} {...(error && { error })} />
+      <SignInForm {...(next !== "/" && { next })} />
+      <p className="auth-faint auth-footer">New here? Insta Archive is invite-only: open the invite link you were sent.</p>
     </main>
   );
 }

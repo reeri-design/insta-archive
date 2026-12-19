@@ -11,8 +11,8 @@ import { NextResponse, type NextRequest } from "next/server";
 /** Must match SESSION_COOKIE in src/app/auth.ts (not imported: the proxy stays free of database code). */
 const SESSION_COOKIE = "ia_session";
 
-/** Pages anyone may open: signing in, and accepting an invite. */
-const PUBLIC = [/^\/sign-in(\/|$)/, /^\/invite\//];
+/** Pages anyone may open: signing in, accepting an invite, and resetting a password. */
+const PUBLIC = [/^\/sign-in(\/|$)/, /^\/invite\//, /^\/forgot-password$/, /^\/reset-password$/];
 
 export function proxy(request: NextRequest) {
   if (process.env.ARCHIVE_DATA_SOURCE?.trim() === "demo") return NextResponse.next();

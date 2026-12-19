@@ -23,10 +23,8 @@ test("an archive copied from SQLite reads back the same on Postgres, accounts in
   const from = new SqliteArchiveRepository(sqlite);
   await ingestInstagramExport(from, readExportDirectory(FIXTURES).files, { ownerId: OWNER, importedAt: "2026-10-01T09:00:00.000Z" });
   const sqliteAccounts = new Accounts(new SqliteAccountRepository(sqlite), { adminEmail: "owner@example.test" });
-  const link = await sqliteAccounts.requestSignInLink("owner@example.test");
-  assert.equal(link.status, "link");
-  const signedIn = link.status === "link" ? await sqliteAccounts.completeSignIn(link.token) : undefined;
-  assert.ok(signedIn?.ok);
+  const signedIn = await sqliteAccounts.signUpWithPassword("owner@example.test", "correct horse battery");
+  assert.ok(signedIn.ok);
 
   const pg = pgliteDatabase(new PGlite());
   await migratePostgres(pg);
@@ -45,9 +43,11 @@ test("an archive copied from SQLite reads back the same on Postgres, accounts in
   }
 
   // The session made on SQLite still signs in on Postgres; the admin is still the admin.
-  if (signedIn?.ok) {
+  if (signedIn.ok) {
     const user = await new Accounts(new PostgresAccountRepository(pg)).userForSession(signedIn.sessionToken);
     assert.deepEqual([user?.id, user?.isAdmin], [OWNER, true]);
+    // So does the password.
+    assert.ok((await new Accounts(new PostgresAccountRepository(pg)).signInWithPassword("owner@example.test", "correct horse battery")).ok);
   }
   await assert.rejects(copySqliteToPostgres(sqlite, pg), /already holds archive items/);
   await pg.close();

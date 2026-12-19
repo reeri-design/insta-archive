@@ -7,7 +7,7 @@ import type { DatabaseSync } from "node:sqlite";
 import type { AccountRepository, Invite, Session, SignInLink, User } from "../../accounts/account-repository.ts";
 import type { IsoDateTime, UserId } from "../../domain/archive-item.ts";
 
-type UserRow = { id: string; email: string; is_admin: number; created_at: string };
+type UserRow = { id: string; email: string; is_admin: number; created_at: string; password_hash: string | null };
 type LinkRow = { token_hash: string; email: string; invite_hash: string | null; created_at: string; expires_at: string; used_at: string | null };
 type SessionRow = { token_hash: string; user_id: string; created_at: string; expires_at: string };
 type InviteRow = {
@@ -52,8 +52,20 @@ export class SqliteAccountRepository implements AccountRepository {
 
   async insertUser(user: User): Promise<void> {
     this.db
-      .prepare("INSERT INTO users (id, email, is_admin, created_at) VALUES (?, ?, ?, ?)")
-      .run(user.id, user.email, user.isAdmin ? 1 : 0, user.createdAt);
+      .prepare("INSERT INTO users (id, email, is_admin, created_at, password_hash) VALUES (?, ?, ?, ?, ?)")
+      .run(user.id, user.email, user.isAdmin ? 1 : 0, user.createdAt, user.passwordHash ?? null);
+  }
+
+  async setPasswordHash(userId: UserId, passwordHash: string): Promise<void> {
+    this.db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(passwordHash, userId);
+  }
+
+  async recordPasswordFailure(email: string, at: IsoDateTime): Promise<void> {
+    this.db.prepare("INSERT INTO password_failures (email, failed_at) VALUES (?, ?)").run(email, at);
+  }
+
+  async countPasswordFailuresSince(email: string, since: IsoDateTime): Promise<number> {
+    return (this.db.prepare("SELECT count(*) AS n FROM password_failures WHERE email = ? AND failed_at >= ?").get(email, since) as { n: number }).n;
   }
 
   async insertSignInLink(link: SignInLink): Promise<void> {
@@ -100,6 +112,10 @@ export class SqliteAccountRepository implements AccountRepository {
     this.db.prepare("DELETE FROM sessions WHERE token_hash = ?").run(tokenHash);
   }
 
+  async deleteSessionsOf(userId: UserId): Promise<void> {
+    this.db.prepare("DELETE FROM sessions WHERE user_id = ?").run(userId);
+  }
+
   async insertInvite(invite: Invite): Promise<void> {
     this.db
       .prepare("INSERT INTO invites (code_hash, created_by, created_at, expires_at, used_by, used_at) VALUES (?, ?, ?, ?, ?, ?)")
@@ -128,7 +144,13 @@ export class SqliteAccountRepository implements AccountRepository {
 }
 
 function toUser(row: UserRow): User {
-  return { id: row.id as UserId, email: row.email, isAdmin: row.is_admin === 1, createdAt: row.created_at };
+  return {
+    id: row.id as UserId,
+    email: row.email,
+    isAdmin: row.is_admin === 1,
+    createdAt: row.created_at,
+    ...(row.password_hash !== null && { passwordHash: row.password_hash }),
+  };
 }
 
 function toInvite(row: InviteRow): Invite {

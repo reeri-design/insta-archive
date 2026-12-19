@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { accounts, accountsEnabled, currentUser, googleSignInEnabled } from "../../auth.ts";
-import { SignInForm } from "../../sign-in/sign-in-form.tsx";
+import { GoogleOption, SignUpForm } from "../../sign-in/sign-in-form.tsx";
 
 const NOT_USABLE = {
   used: "This invite has already been used.",
@@ -9,7 +9,7 @@ const NOT_USABLE = {
   unknown: "This invite link isn’t valid. Check that you copied all of it.",
 } as const;
 
-/** An invite link: a new person enters their email to create their account. */
+/** An invite link: a new person creates their account, with Google or an email and password. */
 export default async function InvitePage({ params, searchParams }: PageProps<"/invite/[code]">) {
   if (!accountsEnabled() || (await currentUser())) redirect("/");
   const { code } = await params;
@@ -22,9 +22,10 @@ export default async function InvitePage({ params, searchParams }: PageProps<"/i
         <>
           <p className="auth-lede">
             Insta Archive turns what you save on Instagram into an archive you can search, with your reasons kept beside each post.{" "}
-            {googleSignInEnabled() ? "Continue with Google or enter your email" : "Enter your email"} to create your account.
+            {googleSignInEnabled() ? "Continue with Google, or choose an email and password" : "Choose an email and password"} to create your account.
           </p>
-          <SignInForm invite={code} google={googleSignInEnabled()} {...(typeof error === "string" && { error })} />
+          <GoogleOption enabled={googleSignInEnabled()} invite={code} {...(typeof error === "string" && { error })} />
+          <SignUpForm invite={code} />
         </>
       ) : (
         <div className="auth-result">
